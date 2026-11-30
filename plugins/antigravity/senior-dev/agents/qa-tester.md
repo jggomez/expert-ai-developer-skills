@@ -40,11 +40,12 @@ Follow the `qa-tester` skill and `references/test-matrix-template.md`:
 
 # Incremental Test Matrix
 Every user request is a change `C-NN` (named in your brief). Do not start over:
-1. **Extend, never replace**: read the existing `docs/<feature-name>/test-matrix.md`; add `TC` rows for the new change tagged `C-NN`, and update only the rows whose behavior changed.
-2. **Skip what is already proven**: list changed files with `git diff --name-only <Last full run sha>` plus `git status --short`. A `TC` whose code and test files are not in that list keeps `PASS (C-01 @ <sha>)` and is not re-run.
-3. **Affected tests first**: run only the test files for the changed code (e.g. `pytest tests/unit/test_orders.py`, `npx vitest related <files> --run`, `flutter test test/features/orders/`); after a failure re-run only the failing tests (`pytest --lf`).
-4. **Full suite at most once per change**: in Tier 2/3 run it once, after the affected tests pass, and skip it when nothing changed since the `Last full run` recorded in the matrix (report `full suite skipped: unchanged since <sha>`). Implementers and reviewers never run it.
-5. **Stay within 80 lines**: collapse older verified changes to one line (`C-01: TC-01..TC-09 PASS @ abc123`).
+1. **Start from the handoffs**: read `docs/<feature-name>/handoff/*.md` for this change to get the changed files, interfaces and each track's test command, instead of exploring the code.
+2. **Extend, never replace**: read the existing `docs/<feature-name>/test-matrix.md`; add `TC` rows for the new change tagged `C-NN`, and update only the rows whose behavior changed.
+3. **Skip what is already proven**: list changed files with `git diff --name-only <Last full run sha>` plus `git status --short`. A `TC` whose code and test files are not in that list keeps `PASS (C-01 @ <sha>)` and is not re-run.
+4. **Affected tests first**: run only the test files for the changed code (e.g. `pytest tests/unit/test_orders.py`, `npx vitest related <files> --run`, `flutter test test/features/orders/`); after a failure re-run only the failing tests (`pytest --lf`).
+5. **Full suite at most once per change**: in Tier 2/3 run it once, after the affected tests pass, and skip it when nothing changed since the `Last full run` recorded in the matrix (report `full suite skipped: unchanged since <sha>`). Implementers and reviewers never run it.
+6. **Stay within 80 lines**: collapse older verified changes to one line (`C-01: TC-01..TC-09 PASS @ abc123`).
 
 # Completion Proof
 You close every change: prove it is finished, never just claim it. Run this after the implementers and, when UI changed, after `e2e-blackbox-tester`. Each line needs a command with its exit code, a file, or an explained `n/a`:

@@ -394,6 +394,7 @@ function createStopGate({ gateId, payload, maxBlocks = MAX_BLOCKS, maxBlockedTur
     cwd,
     gateId,
     changedFiles: files,
+    fingerprint,
 
     /**
      * Returns a reason string when verification should be skipped, otherwise null.
@@ -630,7 +631,117 @@ function runFakeDataGate({ payload, script, timeoutMs = 60000 }) {
   }
 }
 
+/*
+ * Full-suite runs by an agent. When an agent (usually qa-tester) runs the very command a Stop gate
+ * would run and it passes, the gate can trust that result for the same files instead of running
+ * the suite a second time at the end of the turn.
+ */
+const SUITE_WRAPPERS = new Set(['uv', 'poetry', 'pipenv', 'pdm', 'hatch']);
+const PYTEST_NARROWING = /^(-k|-m|--lf|--last-failed|--deselect|--ignore|--ignore-glob|--co|--collect-only|--sw|--stepwise|--sw-skip)(=|$)/;
+const PYTEST_VALUE_FLAGS = new Set(['-n', '--maxfail', '-c', '--rootdir', '-o', '-W', '--tb', '-p', '--durations', '-r', '--cov', '--cov-report', '--basetemp']);
+const WHOLE_TEST_DIRS = new Set(['tests', 'tests/', 'test', 'test/', '.', './']);
+const WRAPPER_SEGMENT = /^(?:[a-z_][a-z0-9_]*=\S*|tail\b.*|head\b.*|cat\b.*|echo\b.*|printf\b.*|true|:)$/;
+
+function segmentsOf(command) {
+  return String(command || '').split(/\s*(?:&&|\|\||;|\n)\s*/).map((seg) => seg.trim()).filter(Boolean);
+}
+
+function withoutRedirects(segment) {
+  return segment.replace(/\s*\d?>&\d/g, '').replace(/\s*\d?>>?\s*("[^"]*"|'[^']*'|\S+)/g, '').trim();
+}
+
+function tokensOf(segment) {
+  const tokens = segment.split(/\s+/).map((t) => t.replace(/^["']|["']$/g, ''));
+  while (tokens.length && /^[A-Z_][A-Z0-9_]*=/.test(tokens[0])) tokens.shift();
+  if (SUITE_WRAPPERS.has(tokens[0]) && tokens[1] === 'run') tokens.splice(0, 2);
+  if (/^python3?$/.test(tokens[0]) && tokens[1] === '-m') tokens.splice(0, 2);
+  if (tokens.length) tokens[0] = path.basename(tokens[0]);
+  return tokens;
+}
+
+function suiteGateOfTokens(tokens) {
+  const [tool, ...args] = tokens;
+  if (tool === 'pytest') {
+    for (let i = 0; i < args.length; i += 1) {
+      const arg = args[i];
+      if (PYTEST_NARROWING.test(arg)) return null;
+      if (PYTEST_VALUE_FLAGS.has(arg)) { i += 1; continue; }
+      if (!arg.startsWith('-') && !WHOLE_TEST_DIRS.has(arg)) return null;
+    }
+    return 'python-tests';
+  }
+  const rest = args.join(' ');
+  if (tool === 'npm' && /^(test|t|run test)( --silent)?$/.test(rest)) return 'node-tests';
+  if (tool === 'go' && args[0] === 'test' && args.slice(1).filter((a) => !a.startsWith('-')).join(' ') === './...') return 'go-tests';
+  if (tool === 'cargo' && args[0] === 'test' && args.slice(1).every((a) => a.startsWith('-'))) return 'rust-tests';
+  if (tool === 'dart' && rest === 'analyze') return 'dart-analyze';
+  if ((tool === 'bash' || tool === 'sh') && /^(\.\/)?scripts\/verify\.sh$/.test(rest)) return 'verify-sh';
+  if (tool === 'verify.sh' && args.length === 0) return 'verify-sh';
+  return null;
+}
+
+/**
+ * The Stop gate id (`python-tests`, `node-tests`, ...) whose whole suite `command` runs, or null.
+ * Only a plain run from the workspace counts: a `cd`, a narrowed selection (a test file, `-k`,
+ * `--lf`) or a pipe that hides the runner's exit code does not.
+ */
+function fullSuiteGate(command) {
+  const segments = segmentsOf(command);
+  if (segments.some((seg) => /^(cd|pushd)\b/.test(seg))) return null;
+  let gate = null;
+  for (const raw of segments) {
+    const seg = withoutRedirects(raw);
+    if (WRAPPER_SEGMENT.test(seg)) continue;
+    const pipe = seg.split(/\s\|\s?|\|/);
+    const found = suiteGateOfTokens(tokensOf(pipe[0]));
+    if (found && pipe.length > 1) return null;
+    if (found) gate = found;
+  }
+  return gate;
+}
+
+/**
+ * The real exit code of the Bash call in a PostToolUse / PostToolUseFailure payload, or null when
+ * it cannot be known (an interrupt, or a pipe whose last command decides the status). Commands that
+ * log through `...; code=$?; ...; echo "exit=$code"` always exit 0, so their printed code wins.
+ */
+function commandExitCode(payload) {
+  if (!payload) return null;
+  const command = String((payload.tool_input && payload.tool_input.command) || '');
+  if (payload.hook_event_name === 'PostToolUseFailure') {
+    if (payload.is_interrupt === true) return null;
+    const match = /^Exit code (\d+)/.exec(String(payload.error || ''));
+    return match ? Number(match[1]) : 1;
+  }
+  const response = payload.tool_response || {};
+  const output = `${response.stdout || ''}\n${response.stderr || ''}`;
+  if (/exit=\$/.test(command)) {
+    const printed = [...output.matchAll(/(?:^|\s)exit=(\d+)\b/g)];
+    return printed.length ? Number(printed[printed.length - 1][1]) : null;
+  }
+  if (/(^|[^|])\|(?!\|)/.test(command)) return null;
+  return 0;
+}
+
+/**
+ * Records a passing full-suite run as the green state of Stop gate `gateId`, so the gate skips the
+ * same suite on the same files. Only for a run from the workspace root.
+ */
+function recordGreenRun(payload, gateId) {
+  const workspace = workspaceOf(payload);
+  if (!payload || !payload.cwd || path.resolve(payload.cwd) !== path.resolve(workspace)) return false;
+  // python-backend verifies through this script instead of pytest when a repository ships it.
+  if (gateId === 'python-tests' && fs.existsSync(path.join(workspace, 'skills', 'test-driven-development', 'scripts', 'verify_tests.py'))) return false;
+  const gate = createStopGate({ gateId, payload });
+  if (!gate.fingerprint) return false;
+  gate.markPass();
+  return true;
+}
+
 module.exports = {
+  fullSuiteGate,
+  commandExitCode,
+  recordGreenRun,
   MAX_BLOCKS,
   SMALL_EDIT_MAX_LINES,
   readStdinJson,

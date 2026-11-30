@@ -1,5 +1,5 @@
 {
-  "description": "Senior Dev Quality Gates for Claude Code: Enforces Plan-First, blocks orchestrator from direct code implementation, and runs polyglot quality gates before stopping, and warns when a session's context grows past 200k tokens; tells an agent to stop and report after 3 failing test runs in a row.",
+  "description": "Senior Dev Quality Gates for Claude Code: Enforces Plan-First, blocks orchestrator from direct code implementation, and runs polyglot quality gates before stopping, and warns when a session's context grows past 200k tokens; tells an agent to stop and report after 3 failing test runs in a row; asks the orchestrator once per change to run the UI/UX designer or the architect before an implementer when the brief needs them; gives implementers a test budget and lets a green full-suite run spare the Stop gate the same run.",
   "hooks": {
     "PreToolUse": [
       {
@@ -9,6 +9,16 @@
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/orchestrator-role-gate.js\"",
             "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/discovery-gate.js\"",
+            "timeout": 10
           }
         ]
       }
