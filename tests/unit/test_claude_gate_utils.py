@@ -376,3 +376,51 @@ def test_a_lock_left_by_a_killed_hook_does_not_make_the_next_one_wait(repo):
     # Assert
     assert "RAN:pass" in result.stdout, result.stdout + result.stderr
     assert time.time() - started < 10
+
+
+WRAPPED = 'log=$(mktemp); {cmd} >"$log" 2>&1; code=$?; tail -n 40 "$log"; echo "exit=$code log=$log"'
+
+
+@pytest.mark.parametrize("command,gate", [
+    ("pytest", "python-tests"),
+    ("uv run pytest -q", "python-tests"),
+    ("pytest tests/ -q", "python-tests"),
+    ("python -m pytest -x", "python-tests"),
+    (WRAPPED.format(cmd="uv run pytest -q"), "python-tests"),
+    ("npm test", "node-tests"),
+    ("npm run test", "node-tests"),
+    ("go test ./...", "go-tests"),
+    ("cargo test --quiet", "rust-tests"),
+    ("dart analyze", "dart-analyze"),
+    ("pytest tests/unit/test_orders.py", None),
+    ("pytest -k orders", None),
+    ("pytest --lf", None),
+    ("npm test -- cart", None),
+    ("go test ./orders/...", None),
+    ("cd app && pytest", None),
+    ("pytest | tail -5", None),
+    ("echo pytest", None),
+    ("git status", None),
+])
+def test_full_suite_gate_names_the_stop_gate_a_command_replaces(command, gate):
+    # Act
+    result = _node_eval(f"g.fullSuiteGate({json.dumps(command)})")
+    # Assert
+    assert result == gate
+
+
+@pytest.mark.parametrize("payload,code", [
+    ({"hook_event_name": "PostToolUse", "tool_input": {"command": "pytest"}, "tool_response": {"stdout": "1 passed"}}, 0),
+    ({"hook_event_name": "PostToolUseFailure", "tool_input": {"command": "pytest"}, "error": "Exit code 2\nboom"}, 2),
+    ({"hook_event_name": "PostToolUse", "tool_input": {"command": WRAPPED.format(cmd="pytest")},
+      "tool_response": {"stdout": "E  assert 1 == 2\nexit=1 log=/tmp/x"}}, 1),
+    ({"hook_event_name": "PostToolUse", "tool_input": {"command": WRAPPED.format(cmd="pytest")},
+      "tool_response": {"stdout": "3 passed\nexit=0 log=/tmp/x"}}, 0),
+    ({"hook_event_name": "PostToolUse", "tool_input": {"command": "pytest | tail -3"}, "tool_response": {"stdout": "x"}}, None),
+    ({"hook_event_name": "PostToolUseFailure", "tool_input": {"command": "pytest"}, "is_interrupt": True, "error": "Interrupted"}, None),
+])
+def test_command_exit_code_sees_through_the_logging_wrapper(payload, code):
+    # Act
+    result = _node_eval(f"g.commandExitCode({json.dumps(payload)})")
+    # Assert
+    assert result == code

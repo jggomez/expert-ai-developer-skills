@@ -40,13 +40,15 @@ This skill directs the end-to-end Software Development Life Cycle (SDLC) via **G
 ### 5-Row `Discovery & Architecture Triage` (`Invoke / SKIP`) Rubric
 Every `docs/<feature-name>/PLAN.md` (`<= 50 lines`) MUST include a compact 5-row table justifying each specialist in 1 line:
 
-| Subagent | `INVOKE ONLY IF` | `SKIP WHEN` |
+| Subagent | `INVOKE WHEN` | `SKIP ONLY WHEN` |
 | :--- | :--- | :--- |
 | **`product-analyst`** | Business scope, user stories, or acceptance criteria are missing/ambiguous (`spec.md` `## Product <= 50`). | User prompt already specifies clear stories/criteria, or bugfixes, refactors, docs, chores, technical CLIs. |
-| **`ui-ux-designer`** | UI screens/widgets/components are created/modified AND root `DESIGN.md` is missing or new visual patterns are needed (`DESIGN.md <= 110`, `spec.md` `## Design <= 30`). | Pure backend/API/CLI/SQL tasks, or minor UI changes already covered by root `DESIGN.md`. |
-| **`architect-engineer`** | Genuine structural decision needed: new DB schema/migration, cross-service API contract, new core dependency, pattern shift (`adr <= 55`, `spec.md` `## Architecture <= 50`). | Changes follow established repository architecture (even across `>= 2` files). |
+| **`ui-ux-designer`** | The change adds or reshapes a screen, page, route, form, dialog or layout, even when root `DESIGN.md` exists: then it writes only the screen delta (`spec.md` `## Design <= 30`); it creates `DESIGN.md <= 110` when missing. | No UI change, or a copy, text or color tweak inside an existing screen. Name the signal: `SKIP: no new screen`. |
+| **`architect-engineer`** | The change stores or reads new data (table, collection, field), adds an endpoint, contract, integration or dependency, or spans UI and backend (`adr <= 55` only for a structural decision, `spec.md` `## Architecture <= 50` with the wiring map). | A bug fix, refactor or tweak inside one layer with no new data, endpoint or dependency. Name the signal: `SKIP: one layer, no new data`. |
 | **`critic` & `challenger`** | Tier 3 risk gates: `critic` ONLY IF diff `>= 150 LOC` or multi-module structural refactor; `challenger` ONLY IF touching auth, payments, concurrency/locks, untrusted input parsing, or destructive mutations (`<= 50 lines`). | Small/localized diffs without structural risk (`critic`), or standard CRUD/UI without high-risk security/concurrency surfaces (`challenger`). |
 | **`e2e-blackbox-tester`** | **ALWAYS** in every Tier when the change touches web UI or user flows: it starts the app itself (verdict returned in final message `<= 50 lines`). | **ALWAYS SKIP** on pure backends/APIs, CLIs, libraries, SQL/data pipelines, or mobile-only targets without web. |
+
+> **Discovery is cheap, rework is not**: measured runs cost about $0.4 and 1 minute for `ui-ux-designer` and $1.9 and 4.5 minutes for `architect-engineer`, against $2-3 per implementer run. When a signal above holds, INVOKE. Every `SKIP` cell names the signal it checked. The `discovery-gate` hook denies an implementer brief that lists UI files while design is `SKIP`, unless `spec.md` has `## Design` or the cell says `covered by DESIGN.md §<section>`; and one that spans UI and backend, or touches schemas, migrations, routes or APIs, while architecture is `SKIP` without `## Architecture`.
 
 > **Zero-Bloat Fast-Forward**: When ALL Discovery rows evaluate to `SKIP` (e.g., a well-specified Tier 2 backend task following existing patterns), skip State 1 discovery files completely and proceed directly to the `ask_question` alignment modal and State 2 build.
 
@@ -87,8 +89,11 @@ These apply in every Tier when a task creates or changes UI:
 ### 3. State 2: Parallel Build, Collision Analysis & Scoped Test Isolation
 - **Collision Analysis**: Verify non-overlapping `Owned Files` in **Mode A — Disjoint File Partitioning** (`Workspace: 'inherit'`). Enforce **Mode B — Git Worktree Isolation** (`Workspace: 'share'` / `'branch'` or `git worktree`) whenever tracks share files (`package.json`, routers, DI, `settings.py`).
 - **Scoped Test Isolation**: Parallel `code-implementer` instances run ONLY their assigned test file during TDD loops; full suite execution waits for State 3.
+- **Context pack in every brief**: the `spec.md` sections, ADRs and handoff files the worker needs, the exact files to read (with line ranges when known), the contracts to follow and the test command.
+- **Handoffs, read on demand**: every implementer writes `docs/<feature-name>/handoff/<track>.md` (`<= 15 lines`: files changed, interfaces others use such as signatures, routes, collections or widgets, decisions, test command + exit code, open issues), one file per track so parallel workers never collide. A brief names the handoff files the worker needs (the tracks it builds on, the previous change); `qa-tester` and fix rounds read them instead of re-exploring the code. Nobody loads the whole folder.
 
 ### 4. State 3 & 4: Tiered & Risk-Gated Verification
+- **Verify once per change**: dispatch one `qa-tester` and one `compliance-verifier` per change, after every implementer track has returned, never one per track. The full suite and the Stop gate's suites run once, at the end; a suite that already passed on the same files is not run again.
 - **Tier 1**: Scoped `qa-tester` (`exit code 0`) + `compliance-verifier` (`APPROVED`).
 - **Tier 2**: Parallel `qa-tester` (`docs/<feature-name>/test-matrix.md <= 80 lines` + `exit code 0`) + `compliance-verifier` (`APPROVED`) (+ `e2e-blackbox-tester` ONLY if web UI flows changed).
 - **Tier 3 (`Adversarial Verification Committee`)**: Parallel `qa-tester` (`test-matrix.md <= 80`) + `compliance-verifier` (`APPROVED`) + risk/UI-gated `critic`, `challenger`, and `e2e-blackbox-tester` (verdicts returned in final message, `<= 50 lines` each, no report files).
@@ -103,8 +108,10 @@ These apply in every Tier when a task creates or changes UI:
 
 ## Red Flags
 - Reusing a previous change's `Invoke / SKIP` row for a new request, or running the full suite once per agent instead of at most once per change.
+- Dispatching `qa-tester` or `compliance-verifier` once per implementer track instead of once per change.
 - Orchestrator editing application source or test files directly.
-- Over-invoking specialists whose capability/risk gate evaluates to `SKIP` (e.g., running `e2e-blackbox-tester` on pure backend/CLI tasks, or filling `spec.md` sections when already unambiguous/established), or running discovery specialists in parallel on the shared `spec.md`.
+- Skipping `ui-ux-designer` or `architect-engineer` while their signal holds (a new page with design `SKIP`, new data with architecture `SKIP`).
+- Over-invoking reviewers whose risk gate evaluates to `SKIP` (e.g., running `e2e-blackbox-tester` on pure backend/CLI tasks), or running discovery specialists in parallel on the shared `spec.md`.
 - Masking `BLOCKED` or `SKIPPED` browser E2E as passed instead of explicitly reporting *"Browser E2E was NOT executed (`BLOCKED`/`SKIPPED`): <exact reason>"*.
 - Exceeding artifact line budgets or skipping `State 0`, `ask_question` alignment on Tier 2/3, Mode B worktree isolation on shared files, or scoped test isolation.
 

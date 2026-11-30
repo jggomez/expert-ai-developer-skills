@@ -5,7 +5,7 @@
     "plugin": 10,
     "skill": 40,
     "agent": 19,
-    "hook": 21,
+    "hook": 22,
     "rule": 11,
     "workflow": 16,
     "sidecar": 3,
@@ -256,6 +256,7 @@
         ],
         "hook": [
           "context-budget",
+          "discovery-gate",
           "e2e-evidence-gate",
           "orchestrator-role-gate",
           "red-test-brake",
@@ -1638,6 +1639,21 @@
       "source": "https://github.com/jggomez/expert-ai-developer-skills/blob/main/plugins/claude/senior-data-engineer/hooks/data-safety-gate.js",
       "includedIn": [
         "senior-data-engineer"
+      ],
+      "install": {}
+    },
+    {
+      "id": "hook/discovery-gate",
+      "type": "hook",
+      "slug": "discovery-gate",
+      "name": "discovery-gate",
+      "description": "",
+      "hosts": [
+        "claude"
+      ],
+      "source": "https://github.com/jggomez/expert-ai-developer-skills/blob/main/plugins/claude/senior-dev/hooks/discovery-gate.js",
+      "includedIn": [
+        "senior-dev"
       ],
       "install": {}
     },
