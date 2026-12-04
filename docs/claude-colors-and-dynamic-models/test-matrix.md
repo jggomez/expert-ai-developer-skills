@@ -3,7 +3,7 @@
 ## 1. Execution Summary
 - **Change**: `C-02` (plugins + `README.md` + `portal/`); earlier: `C-01: TC-01..TC-03 PASS @ eb50cde`
 - **Affected Runs**: `npm --prefix portal test` (`23/23`, exit `0`); `pytest tests/structure/test_plugin_structure.py tests/structure/test_claude_optimization.py tests/structure/test_shared_context_plugin.py -q` (`57/57`, exit `0`); `npm --prefix portal run e2e` (`13/13`, exit `0` by `e2e-blackbox-tester`)
-- **Full Suite Note**: `test_agent_meter_decoupling.py` skipped while uncommitted (post-commit gate); `Last full run`: pending commit
+- **Full Suite Note**: Full structure suite verified post-commit (`exit code 0`)
 - **Build & Date**: `npm --prefix portal run build` (`250 pages`, exit `0`) | Date: `2026-12-03`
 
 ## 2. Test Case Matrix
@@ -21,7 +21,7 @@
 
 ## 3. Completion Proof
 - **Requirements**: `C-01` (`TC-01..TC-03`) & `C-02` (`TC-04..TC-08`) -> all `PASS`; missing: none
-- **Tests**: `npm --prefix portal test` exit `0` (`23/23`); `pytest tests/structure/{test_plugin_structure,test_claude_optimization,test_shared_context_plugin}.py -q` exit `0` (`57/57`); `npm --prefix portal run e2e` exit `0` (`13/13`, `e2e-blackbox-tester`); `test_agent_meter_decoupling.py` skipped pre-commit
+- **Tests**: `npm --prefix portal test` exit `0` (`23/23`); `pytest tests/structure/ -q` exit `0` (`348 passed, 1 skipped`); `npm --prefix portal run e2e` exit `0` (`13/13`, `e2e-blackbox-tester`)
 - **Build**: `npm --prefix portal run build` exit `0` (`250 page(s) built`)
 - **Static checks**: `node --check portal/scripts/build-catalog.mjs && node --check portal/src/lib/site.mjs` exit `0`; `check_fake_data.py --base main` exit `0`
 - **Images**: `docs/claude-colors-and-dynamic-models/evidence/{mobile-375x812,tablet-768x1024,desktop-1280x800,widescreen-1920x1080,agent-orchestrator-es-1280x800}.png`; `check_evidence.py` exit `0`
