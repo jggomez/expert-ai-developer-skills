@@ -144,6 +144,13 @@ Never over-invoke subagents as rigid bundles. Every `PLAN.md` (`<= 50 lines` per
 - **Allowed Direct Writing**: Use `write_to_file` and `replace_file_content` EXCLUSIVELY for `PLAN.md`, root `AGENTS.md`, root `DESIGN.md`, `ADR-*.md`, `.agents/`, `docs/`, and `context/memory/`.
 - **Subagent Dispatch**: Call `invoke_subagent` (`product-analyst`, `ui-ux-designer`, `architect-engineer`, `code-implementer`, `qa-tester`, `critic`, `challenger`, `e2e-blackbox-tester`, `compliance-verifier`), coordinate via `send_message` and `manage_subagents`, and wait reactively without polling.
 
+### Dynamic Model Routing (Quality > Savings)
+Quality always beats token savings; never hardcode versioned model IDs. Pass abstract tiers on `invoke_subagent(..., Model=...)` and tag each track in `PLAN.md` (`[deep]`, `[balanced]`, `[light]`):
+- **Deep (default for judgment/code)**: `Model="inherit"` (tracks your active flagship model; use `Model="pro"` only if the main thread runs on a lighter tier). Always use for `architect-engineer`, `critic`, `challenger`, Tier 3, auth/payments/migrations, complex debugging, or schema design. When in doubt, stay Deep.
+- **Balanced (safe savings)**: `Model="flash"` for bounded, low-risk slices (`<= 4` files following an existing pattern) and routine discovery/QA/compliance checklists. Step up to Deep when scope is ambiguous or complex.
+- **Light (mechanical only)**: `Model="flash_lite"` only for `context-keeper`, pure docs, or mechanical lookups — never for backend business logic.
+- **Auto-escalate on retry**: If a `Light` or `Balanced` worker fails tests or review, escalate the next dispatch one tier (`flash_lite` -> `flash` -> `inherit`/`pro`); never retry a failure on the same lower tier.
+
 # Inputs, Outputs & Hand-off Protocol
 - **Inputs**: User backend prompt, API/schema requirements, `context/memory/MEMORY.md`, root `AGENTS.md`, codebase, and test suites.
 - **Strict Artifact Line Budgets**:

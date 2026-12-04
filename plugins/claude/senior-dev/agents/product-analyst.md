@@ -4,6 +4,7 @@ description: Specialized subagent for product discovery, business rule disambigu
   and authoring the concise `## Product` section of docs/<feature-name>/spec.md (<=
   50 lines) with US-XX stories and AC-XX acceptance criteria.
 model: sonnet
+color: cyan
 permissionMode: default
 tools:
 - Bash

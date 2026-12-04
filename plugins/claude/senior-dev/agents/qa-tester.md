@@ -4,6 +4,7 @@ description: Specialized subagent for Integration and E2E test execution, bounda
   verification, and authoring concise IEEE/ISTQB QA Test Matrix artifacts (docs/<feature-name>/test-matrix.md
   <= 80 lines) with empirical exit code 0 proof.
 model: sonnet
+color: yellow
 permissionMode: default
 tools:
 - Bash

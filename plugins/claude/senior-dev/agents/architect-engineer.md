@@ -5,6 +5,7 @@ description: Specialized subagent for pragmatic software architecture, clean mod
   <= 55 lines), and the `## Architecture` section of docs/<feature-name>/spec.md (<=
   50 lines).
 model: inherit
+color: blue
 permissionMode: default
 tools:
 - Bash

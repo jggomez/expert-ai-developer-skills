@@ -6,6 +6,7 @@ description: Specialized subagent for finding and optimizing slow SQL — scans 
   with the reasoning behind each change. Use when asked to optimize a query, audit
   a codebase's SQL, or investigate why a query is slow/expensive.
 model: inherit
+color: blue
 permissionMode: default
 tools:
 - Bash

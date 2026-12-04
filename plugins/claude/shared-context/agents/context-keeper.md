@@ -5,6 +5,7 @@ description: Dedicated maintainer of the shared AI context store. Manages the Cr
   scripted session store (context/sessions/) while synchronizing pointers with root
   AGENTS.md and DESIGN.md across Claude Code and Google Antigravity.
 model: haiku
+color: pink
 permissionMode: default
 tools:
 - Bash

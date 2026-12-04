@@ -103,8 +103,8 @@ These apply in every Tier when a task creates or changes UI:
 - Mark tasks complete in `PLAN.md`, sync root `AGENTS.md` (`<= 90 lines`) if needed, and update `context/memory/` (`MEMORY.md <= 80-100 lines`, topic pages if changed, `5-8 line` log entry in `context/memory/log/YYYY-MM-DD.md`). Never write checkpoints on intermediate turns.
 
 ## Usage
-- **Antigravity**: Dispatch subagents via `invoke_subagent` (`Subagents=[...]` for parallel fan-out), follow up via `send_message` / `manage_subagents`, and gate alignment/scope drift via `ask_question`.
-- **Claude Code**: Emit single or parallel `Agent(subagent_type="senior-dev:...", prompt="...")` calls (using `loop-engineering` worktrees for Mode B).
+- **Antigravity**: Dispatch subagents via `invoke_subagent` (`Subagents=[...]` for parallel fan-out, `Model="inherit"|"pro"|"flash"|"flash_lite"` per slice complexity with quality > savings and retry escalation), follow up via `send_message` / `manage_subagents`, and gate alignment/scope drift via `ask_question`.
+- **Claude Code**: Emit single or parallel `Agent(subagent_type="senior-dev:...", model="opus"|"sonnet"|"haiku", prompt="...")` calls (omit `model` to inherit your flagship model; never hardcode versioned model IDs; escalate one tier on retry `>= 2`; use `loop-engineering` worktrees for Mode B).
 
 ## Red Flags
 - Reusing a previous change's `Invoke / SKIP` row for a new request, or running the full suite once per agent instead of at most once per change.

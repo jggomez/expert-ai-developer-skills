@@ -12,12 +12,21 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
 from claude_sync_config import CLAUDE_AGENT_OVERRIDES, CLAUDE_PLUGIN_DEPENDENCIES  # noqa: E402
 
-# Template/checklist-driven roles run on Antigravity's cheaper 'flash' tier; orchestrators,
-# implementers and reviewers inherit the main model (same split as the Claude overrides).
+# Template/checklist-driven roles run on Antigravity's cheaper 'flash' tier; pure memory
+# sync runs on 'flash_lite'; orchestrators, implementers and reviewers inherit the main model.
 AGY_FLASH_AGENTS = {
     "product-analyst", "ui-ux-designer", "qa-tester", "e2e-blackbox-tester",
-    "flutter-release-engineer", "context-keeper",
+    "flutter-release-engineer",
 }
+AGY_FLASH_LITE_AGENTS = {"context-keeper"}
+
+
+def _expected_agy_model(agent_name: str) -> str:
+    if agent_name in AGY_FLASH_LITE_AGENTS:
+        return "flash_lite"
+    if agent_name in AGY_FLASH_AGENTS:
+        return "flash"
+    return "inherit"
 
 
 def _discover_plugins(workspace_root):
@@ -220,11 +229,11 @@ def test_plugin_agents_frontmatter(workspace_root, plugin_dirs):
                     for orch_tool in ("invoke_subagent", "manage_subagents", "send_message"):
                         if orch_tool not in tools:
                             errors.append(f"{plugin}/agents/{fname}: orchestrator 'tools' missing '{orch_tool}'")
-            expected_model = "flash" if agent_name in AGY_FLASH_AGENTS else "inherit"
+            expected_model = _expected_agy_model(agent_name)
             if data.get("model") != expected_model:
                 errors.append(
                     f"{plugin}/agents/{fname}: 'model' is '{data.get('model')}' — expected "
-                    f"'{expected_model}' (Antigravity tiers: inherit, flash, pro)"
+                    f"'{expected_model}' (Antigravity tiers: inherit, flash_lite, flash, pro)"
                 )
             for skill in data.get("skills") or []:
                 if not str(skill).startswith("skills/"):
@@ -1064,7 +1073,7 @@ def test_track20_track22_adversarial_committee_and_sync_parity(workspace_root):
         agy_fm = yaml.safe_load(agy_match.group(1))
         assert agy_fm.get("name") == agent_name, f"{agy_path} name expected {agent_name}, got {agy_fm.get('name')}"
         assert agy_fm.get("commandExecutionPolicy") == "auto"
-        assert agy_fm.get("model") == ("flash" if agent_name in AGY_FLASH_AGENTS else "inherit")
+        assert agy_fm.get("model") == _expected_agy_model(agent_name)
         assert agy_fm.get("subagent") is True
         assert agy_fm.get("mainAgent") is False
         assert f"skills/{skill_name}" in agy_fm.get("skills", []), f"{agy_path} missing skill '{skill_name}'"

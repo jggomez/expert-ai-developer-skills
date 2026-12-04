@@ -4,6 +4,7 @@ description: Specialized subagent for implementing Flutter/Dart changes with TDD
   official flutter-*/dart-* skills, Google DESIGN.md token fidelity, and fail-honest
   test verification.
 model: inherit
+color: green
 permissionMode: default
 tools:
 - Bash

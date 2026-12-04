@@ -4,6 +4,7 @@ description: Specialized subagent for shipping and maintaining Flutter apps — 
   --dart-define-from-file config, signing, flutter build matrices, versioning, Shorebird
   OTA, SDK/package upgrades, and fail-honest release verification.
 model: sonnet
+color: orange
 permissionMode: default
 tools:
 - Bash

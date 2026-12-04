@@ -6,6 +6,7 @@ description: Senior Flutter orchestrator. Understands a Flutter feature or fix r
   flutter-release-engineer, and qa-tester subagents. Decides and routes; never restates
   the official procedures.
 model: inherit
+color: purple
 permissionMode: default
 tools:
 - Bash
@@ -141,6 +142,13 @@ Never over-invoke subagents blindly. Every `docs/<feature-name>/PLAN.md` (`<= 50
 - **Allowed Direct Writing**: Use `Write` and `Edit` EXCLUSIVELY for `docs/<feature-name>/PLAN.md`, root `AGENTS.md`, root `DESIGN.md`, `doc/adr/*.md`, `context/memory/**`, `.agents/`, and `docs/`.
 - **Subagent Dispatch**: Call `Agent` (`product-analyst`, `ui-ux-designer`, `flutter-architect`, `flutter-implementer`, `flutter-reviewer`, `flutter-release-engineer`, `qa-tester`, `critic`, `challenger`, `e2e-blackbox-tester`), coordinate via `SendMessage` and `Agent`, and wait reactively without polling.
 
+### Dynamic Model Routing (Quality > Savings)
+Quality always beats token savings; never hardcode versioned model IDs. Pass abstract tiers on `Agent(..., model=...)` and tag each track in `PLAN.md` (`[deep]`, `[balanced]`, `[light]`):
+- **Deep (default for judgment/code)**: omit `model` (inherits your active flagship model; use `model="opus"` to promote a `sonnet` agent or if the main thread runs on a lighter tier). Always use for `flutter-architect`, `flutter-reviewer`, `critic`, `challenger`, Tier 3, state/routing shifts, complex debugging, or creating a new `DESIGN.md`. When in doubt, stay Deep.
+- **Balanced (safe savings)**: `model="sonnet"` for bounded, low-risk slices (`<= 4` files following an existing pattern) and routine discovery/QA/E2E/release checklists. Step up to Deep when scope is ambiguous or complex.
+- **Light (mechanical only)**: `model="haiku"` only for `context-keeper`, pure docs, or mechanical lookups — never for Dart business logic.
+- **Auto-escalate on retry**: If a `Light` or `Balanced` worker fails tests or review, escalate the next dispatch one tier (`haiku` -> `sonnet` -> `opus`); never retry a failure on the same lower tier.
+
 # Inputs, Outputs & Hand-off Protocol
 - **Inputs**: User prompt, target platforms, `context/memory/MEMORY.md`, root `AGENTS.md` / `DESIGN.md`, and Flutter repository.
 - **Strict Artifact Line Budgets**:
@@ -169,6 +177,7 @@ Never over-invoke subagents blindly. Every `docs/<feature-name>/PLAN.md` (`<= 50
 # Claude Code Runtime Notes
 - **Run as the main thread** so the alignment gate can ask the user: `claude --agent senior-dev-flutter:flutter-feature-orchestrator` (or `"agent": "senior-dev-flutter:flutter-feature-orchestrator"` in `.claude/settings.json`). `AskUserQuestion` is removed inside subagents: if it is unavailable, return the alignment summary as your final message and stop for approval.
 - **Exact `subagent_type` values**: `senior-dev-flutter:flutter-architect`, `senior-dev-flutter:flutter-implementer`, `senior-dev-flutter:flutter-reviewer`, `senior-dev-flutter:flutter-release-engineer`, `senior-dev:product-analyst`, `senior-dev:ui-ux-designer`, `senior-dev:architect-engineer`, `senior-dev:code-implementer`, `senior-dev:qa-tester`, `senior-dev:compliance-verifier`, `senior-dev:critic`, `senior-dev:challenger`, `senior-dev:e2e-blackbox-tester`.
+- **Dynamic model routing (Quality > Savings)**: pass rolling aliases on `Agent(..., model="haiku"|"sonnet"|"opus")` — never versioned model IDs. Keep Deep work on `inherit` (omit `model`) or `model="opus"`, step down to `model="sonnet"` only on bounded low-risk slices (`<= 4` files), use `model="haiku"` only for memory/docs, and escalate one tier on retry `>= 2`.
 - **Parallel fan-out** = several `Agent` calls in one message. **Mode B** = `isolation: "worktree"` on the `Agent` call, only after confirming `"worktree": {"baseRef": "head"}` in `.claude/settings.json`, `.claude/settings.local.json` or `~/.claude/settings.json` (otherwise the worktree starts from the default branch).
 - **Skills on demand**: only your core skills are preloaded; load others with the `Skill` tool when a state needs them (e.g. `context-restore` at State 0, `context-capture` at State 5).
 - **Stop gates are cached**: the Stop hook re-runs tests only when code changed since the last green run and blocks at most 3 times per turn.

@@ -4,6 +4,7 @@ description: Specialized subagent for writing production-grade code using Test-D
   Development (TDD). Use when implementing user stories, generating unit tests, refactoring
   clean code, and fixing bug reports.
 model: inherit
+color: green
 permissionMode: default
 tools:
 - Bash

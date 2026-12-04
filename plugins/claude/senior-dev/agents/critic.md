@@ -5,6 +5,7 @@ description: Specialized adversarial subagent performing independent, uncompromi
   anti-patterns, maintainability, and interface robustness without writing production
   fixes.
 model: inherit
+color: orange
 permissionMode: default
 tools:
 - Bash
