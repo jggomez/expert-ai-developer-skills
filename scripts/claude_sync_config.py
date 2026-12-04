@@ -48,13 +48,23 @@ def sanitize_claude_content(text: str) -> str:
     text = re.sub(rf";\s*`(?:{agy_tool})[^`]*`\s+in\s+(?:Google\s+)?Antigravity\b", "", text)
     text = re.sub(rf"(\bAntigravity(?: CLI)?)\s+\(`(?:{agy_tool})[^`]*`\)", r"\1", text)
 
-    # Subagent invocation syntax
+    # Subagent invocation syntax & dynamic model routing tiers
     text = re.sub(r'invoke_subagent\(name="([^"]+)",\s*prompt="([^"]+)"\)', r'Agent(subagent_type="\1", prompt="\2")', text)
     text = re.sub(r'invoke_subagent\(name="([^"]+)"\)', r'Agent(subagent_type="\1")', text)
     text = re.sub(r"`invoke_subagent\(Subagents=\[\.\.\.\]\)`", _PARALLEL, text)
     text = re.sub(r"`Agent\(Subagents=\[\.\.\.\]\)`", _PARALLEL, text)
     text = re.sub(r"`Subagents=\[\.\.\.\]`", _PARALLEL, text)
+    text = re.sub(r"invoke_subagent\(\.\.\.,\s*Model=\.\.\.\)", "Agent(..., model=...)", text)
     text = re.sub(r"invoke_subagent\(([^)]+)\)", r"Agent(\1)", text)
+    text = text.replace(
+        '`Model="inherit"` (tracks your active flagship model; use `Model="pro"` only if the main thread runs on a lighter tier)',
+        'omit `model` (inherits your active flagship model; use `model="opus"` to promote a `sonnet` agent or if the main thread runs on a lighter tier)',
+    )
+    text = text.replace('`Model="inherit"`', 'omit `model`')
+    text = text.replace('`Model="pro"`', '`model="opus"`')
+    text = text.replace('`Model="flash"`', '`model="sonnet"`')
+    text = text.replace('`Model="flash_lite"`', '`model="haiku"`')
+    text = text.replace("`flash_lite` -> `flash` -> `inherit`/`pro`", "`haiku` -> `sonnet` -> `opus`")
 
     # Workspace isolation modes -> Claude Code worktree isolation
     text = re.sub(r"`Workspace: 'share'`\s*/\s*`'branch'`", '`isolation: "worktree"`', text)
@@ -137,23 +147,44 @@ PLAYWRIGHT_MCP_TOOLS = [
     )
 ]
 
+# Standard Claude Code subagent badge colors (validated with `claude plugin validate`).
+CLAUDE_VALID_COLORS = (
+    "red",
+    "blue",
+    "green",
+    "yellow",
+    "purple",
+    "orange",
+    "pink",
+    "cyan",
+)
+
 # skills: only the agent's core skill is preloaded (full SKILL.md enters context at start);
 # everything else stays loadable on demand through the Skill tool.
-# model: cheaper models for template/checklist-driven roles; `inherit` where reasoning depth matters.
+# model: rolling family aliases only (never versioned IDs); quality-first defaults (`inherit`
+# for reasoning/architecture/code/review roles, `sonnet` for checklist/template roles, `haiku`
+# for memory sync). Orchestrators override at runtime via `Agent(..., model=...)`.
+# color: role-based terminal badge color consistent across plugins.
 CLAUDE_AGENT_OVERRIDES = {
-    "senior-dev-orchestrator": {"skills": ["senior-dev-orchestrator", "loop-engineering"]},
-    "flutter-feature-orchestrator": {"skills": ["flutter-senior-orchestration", "loop-engineering"]},
-    "python-backend-orchestrator": {"skills": ["loop-engineering"]},
-    "code-implementer": {"skills": ["code-implementer"]},
-    "critic": {"skills": ["code-critic"]},
-    "challenger": {"skills": ["adversarial-challenger"]},
-    "compliance-verifier": {"skills": ["compliance-verifier"], "model": "sonnet"},
-    "product-analyst": {"model": "sonnet"},
-    "ui-ux-designer": {"model": "sonnet"},
-    "qa-tester": {"model": "sonnet"},
-    "e2e-blackbox-tester": {"model": "sonnet", "extra_tools": PLAYWRIGHT_MCP_TOOLS},
-    "flutter-release-engineer": {"model": "sonnet"},
-    "context-keeper": {"model": "haiku"},
+    "senior-dev-orchestrator": {"skills": ["senior-dev-orchestrator", "loop-engineering"], "color": "purple"},
+    "flutter-feature-orchestrator": {"skills": ["flutter-senior-orchestration", "loop-engineering"], "color": "purple"},
+    "python-backend-orchestrator": {"skills": ["loop-engineering"], "color": "purple"},
+    "product-analyst": {"model": "sonnet", "color": "cyan"},
+    "ui-ux-designer": {"model": "sonnet", "color": "cyan"},
+    "architect-engineer": {"color": "blue"},
+    "flutter-architect": {"color": "blue"},
+    "senior-data-engineer": {"color": "blue"},
+    "sql-query-optimizer": {"color": "blue"},
+    "code-implementer": {"skills": ["code-implementer"], "color": "green"},
+    "flutter-implementer": {"color": "green"},
+    "qa-tester": {"model": "sonnet", "color": "yellow"},
+    "e2e-blackbox-tester": {"model": "sonnet", "extra_tools": PLAYWRIGHT_MCP_TOOLS, "color": "yellow"},
+    "critic": {"skills": ["code-critic"], "color": "orange"},
+    "flutter-reviewer": {"color": "orange"},
+    "flutter-release-engineer": {"model": "sonnet", "color": "orange"},
+    "challenger": {"skills": ["adversarial-challenger"], "color": "red"},
+    "compliance-verifier": {"skills": ["compliance-verifier"], "model": "sonnet", "color": "red"},
+    "context-keeper": {"model": "haiku", "color": "pink"},
 }
 
 
@@ -172,6 +203,7 @@ def orchestrator_appendix(name: str, plugin: str, own_agents: list[str], depende
 # Claude Code Runtime Notes
 - **Run as the main thread** so the alignment gate can ask the user: `claude --agent {plugin}:{name}` (or `"agent": "{plugin}:{name}"` in `.claude/settings.json`). `AskUserQuestion` is removed inside subagents: if it is unavailable, return the alignment summary as your final message and stop for approval.
 - **Exact `subagent_type` values**: {_subagent_types(plugin, workers, dependency_agents)}.
+- **Dynamic model routing (Quality > Savings)**: pass rolling aliases on `Agent(..., model="haiku"|"sonnet"|"opus")` — never versioned model IDs. Keep Deep work on `inherit` (omit `model`) or `model="opus"`, step down to `model="sonnet"` only on bounded low-risk slices (`<= 4` files), use `model="haiku"` only for memory/docs, and escalate one tier on retry `>= 2`.
 - **Parallel fan-out** = several `Agent` calls in one message. **Mode B** = `isolation: "worktree"` on the `Agent` call, only after confirming `"worktree": {{"baseRef": "head"}}` in `.claude/settings.json`, `.claude/settings.local.json` or `~/.claude/settings.json` (otherwise the worktree starts from the default branch).
 - **Skills on demand**: only your core skills are preloaded; load others with the `Skill` tool when a state needs them (e.g. `context-restore` at State 0, `context-capture` at State 5).
 - **Stop gates are cached**: the Stop hook re-runs tests only when code changed since the last green run and blocks at most 3 times per turn.

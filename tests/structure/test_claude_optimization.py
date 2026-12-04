@@ -15,6 +15,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CLAUDE = os.path.join(ROOT, "plugins", "claude")
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from claude_sync_config import (  # noqa: E402
+    CLAUDE_AGENT_OVERRIDES,
     CLAUDE_PLUGIN_DEPENDENCIES,
     FORBIDDEN_CLAUDE_TOKENS,
     KEEP_LOCAL_SKILLS,
@@ -192,3 +193,84 @@ def test_root_hooks_json_is_declared_in_the_manifest():
     # Assert
     assert plugin_dirs
     assert not undeclared, f"hooks.json never loads in: {undeclared}"
+
+
+def test_every_claude_agent_has_valid_color():
+    import claude_sync_config
+
+    # Arrange
+    valid_colors = set(claude_sync_config.CLAUDE_VALID_COLORS)
+    agents = sorted(glob.glob(os.path.join(CLAUDE, "*", "agents", "*.md")))
+    errors = []
+    # Act
+    for path in agents:
+        name = os.path.basename(path)[:-3]
+        fm = _frontmatter(path)
+        color = fm.get("color")
+        expected = CLAUDE_AGENT_OVERRIDES.get(name, {}).get("color")
+        if color not in valid_colors:
+            errors.append(f"{os.path.relpath(path, ROOT)}: invalid or missing color {color!r}")
+        elif color != expected:
+            errors.append(f"{os.path.relpath(path, ROOT)}: color {color!r} != configured {expected!r}")
+    # Assert
+    assert len(agents) == 19, f"expected 19 Claude agents, found {len(agents)}"
+    assert not errors, "\n".join(errors)
+
+
+def test_antigravity_agents_have_no_claude_color_key():
+    # Arrange
+    agy_agents = sorted(glob.glob(os.path.join(ROOT, "plugins", "antigravity", "*", "agents", "*.md")))
+    # Act
+    leaked = [os.path.relpath(p, ROOT) for p in agy_agents if "color" in _frontmatter(p)]
+    # Assert
+    assert agy_agents
+    assert not leaked, f"Claude-only 'color' leaked into Antigravity agents: {leaked}"
+
+
+def test_no_hardcoded_versioned_model_ids_in_plugins():
+    """Agents must declare abstract tiers/aliases (inherit, flash_lite, flash, pro, haiku, sonnet,
+    opus) — never versioned model IDs — so plugins stay current when new models ship."""
+    # Arrange
+    allowed_agy = {"inherit", "flash_lite", "flash", "pro"}
+    allowed_claude = {"inherit", "haiku", "sonnet", "opus"}
+    errors = []
+    # Act
+    for host, allowed in (("antigravity", allowed_agy), ("claude", allowed_claude)):
+        for path in sorted(glob.glob(os.path.join(ROOT, "plugins", host, "*", "agents", "*.md"))):
+            model = _frontmatter(path).get("model")
+            if model not in allowed:
+                errors.append(f"{os.path.relpath(path, ROOT)}: disallowed model {model!r} (allowed: {sorted(allowed)})")
+    # Assert
+    assert not errors, "\n".join(errors)
+
+
+def test_orchestrators_document_dynamic_model_routing():
+    # Arrange
+    agy_orchs = sorted(glob.glob(os.path.join(ROOT, "plugins", "antigravity", "*", "agents", "*-orchestrator.md")))
+    claude_orchs = sorted(glob.glob(os.path.join(CLAUDE, "*", "agents", "*-orchestrator.md")))
+    # Act / Assert
+    assert len(agy_orchs) == 3
+    assert len(claude_orchs) == 3
+    for path in agy_orchs:
+        body = _read(path)
+        assert "Dynamic Model Routing" in body, path
+        assert 'Model="inherit"' in body and 'Model="flash"' in body and 'Model="flash_lite"' in body, path
+        assert "Auto-escalate on retry" in body, path
+    for path in claude_orchs:
+        body = _read(path)
+        assert "Dynamic Model Routing" in body, path
+        assert 'model="sonnet"' in body and 'model="haiku"' in body and 'model="opus"' in body, path
+        assert 'Model="' not in body and "flash_lite" not in body, path
+        assert "Auto-escalate on retry" in body, path
+
+
+def test_sync_agents_rejects_invalid_claude_color(monkeypatch):
+    import pytest
+    import sync_agents
+
+    # Arrange
+    sample = "---\nname: demo-agent\ndescription: demo\nmodel: inherit\n---\nBody\n"
+    monkeypatch.setitem(sync_agents.CLAUDE_AGENT_OVERRIDES, "demo-agent", {"color": "ultraviolet"})
+    # Act / Assert
+    with pytest.raises(ValueError, match="color"):
+        sync_agents.format_claude_agent(sample, "demo-agent", "senior-dev")

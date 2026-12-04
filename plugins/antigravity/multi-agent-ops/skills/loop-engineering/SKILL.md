@@ -59,6 +59,17 @@ Measured on real runs: later requests reused the first request's triage, so prod
    - Workers commit on their own branch and return its name; the orchestrator merges one branch at a time (`git merge --no-ff`), tests after each merge, and on a conflict aborts the merge and hands it to an implementer.
 5. **Worker Return Contract**: workers return `<= 15 lines` (status, files changed, test command + exit code, next step); reviewers return `<= 50 lines` (verdict, `file:line` findings, required fixes).
 
+### Dynamic Model Routing (Quality > Savings)
+Pick the subagent model per task slice using abstract rolling tiers — never hardcoded versioned model IDs — and tag each track in `PLAN.md` (`[deep]`, `[balanced]`, `[light]`):
+
+| Band | When to use | Antigravity (`Model=`) | Claude Code (`model=`) |
+| :--- | :--- | :--- | :--- |
+| **Deep** | Architects, reviewers (`critic`, `challenger`, `flutter-reviewer`), Tier 3, auth/payments/concurrency, new `DESIGN.md`, or when in doubt | `inherit` (`pro` if main is Flash) | omit (`inherit`) or `opus` |
+| **Balanced** | Bounded low-risk slices (`<= 4` files, existing pattern) and routine discovery/QA/E2E/release checklists | `flash` | `sonnet` |
+| **Light** | `context-keeper`, pure docs, mechanical lookups (never business logic) | `flash_lite` | `haiku` |
+
+- **Auto-escalate on retry**: when a `Light` or `Balanced` worker fails tests or review, step up one tier on the next dispatch (`flash_lite` -> `flash` -> `inherit`/`pro` in Antigravity; `haiku` -> `sonnet` -> `opus` in Claude Code).
+
 ### Discovery & Review Topologies
 1. **Sequential discovery**: product -> design -> architecture, never in parallel (they share `docs/<feature-name>/spec.md`, each editing only its own section).
 2. **Adversarial Review Committee (Tier 3)**: capability-gated `critic` (`>= 150 LOC` diffs), `challenger` (auth/payments/concurrency/untrusted input), fail-honest `e2e-blackbox-tester` (only with a runnable web UI).

@@ -5,6 +5,7 @@ description: Specialized subagent for final technical verification, quality attr
   implementation against non-functional requirements, performing static analysis,
   checking code coverage thresholds, and issuing final release readiness verdicts.
 model: sonnet
+color: red
 permissionMode: default
 tools:
 - Bash

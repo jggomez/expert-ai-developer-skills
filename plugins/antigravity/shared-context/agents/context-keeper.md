@@ -3,7 +3,7 @@ name: context-keeper
 description: Dedicated maintainer of the shared AI context store. Manages the Cross-AI LLM Wiki at context/memory/ (MEMORY.md, architecture.md, conventions.md, log/) and scripted session store (context/sessions/) while synchronizing pointers with root AGENTS.md and DESIGN.md across Claude Code and Google Antigravity.
 subagent: true
 mainAgent: false
-model: flash
+model: flash_lite
 commandExecutionPolicy: auto
 tools:
   - run_command

@@ -1,6 +1,6 @@
 ---
 import Glyph from './Glyph.astro';
-import { KINDS, HOST_LABELS, UI, catalogItems, counts, itemText, itemUrl, kindLabel } from '../lib/site.mjs';
+import { KINDS, HOST_LABELS, UI, agentColorLabel, catalogItems, counts, itemText, itemUrl, kindLabel } from '../lib/site.mjs';
 
 interface Props { lang: 'es' | 'en' }
 const { lang } = Astro.props;
@@ -49,7 +49,8 @@ const resultsLabels = { one: t.results(1), many: t.results(2).replace('2', '{n}'
     <ul class="list" id="list">
       {items.map((item) => {
         const text = itemText(lang, item.id);
-        const haystack = [item.slug, item.name, text.title, text.summary, text.use, item.description, item.command ?? '']
+        const colorLabel = item.type === 'agent' && item.color ? agentColorLabel(lang, item.color) : '';
+        const haystack = [item.slug, item.name, text.title, text.summary, text.use, item.description, item.command ?? '', item.color ?? '', colorLabel]
           .join(' ')
           .toLowerCase();
         return (
@@ -58,7 +59,15 @@ const resultsLabels = { one: t.results(1), many: t.results(2).replace('2', '{n}'
               <span class="row__kind"><Glyph kind={item.type} />{kindLabel(lang, item.type)}</span>
               <span class="row__main">
                 <span class="row__title">{text.title}</span>
-                <span class="row__slug">{item.command ?? item.slug}</span>
+                <span class="row__meta">
+                  <span class="row__slug">{item.command ?? item.slug}</span>
+                  {item.type === 'agent' && item.color && (
+                    <span class="agent-color" data-agent-color={item.color}>
+                      <span class="agent-color__dot" aria-hidden="true"></span>
+                      {colorLabel}
+                    </span>
+                  )}
+                </span>
               </span>
               <span class="row__summary">{text.summary}</span>
             </a>
@@ -205,8 +214,9 @@ const resultsLabels = { one: t.results(1), many: t.results(2).replace('2', '{n}'
   .row a:hover { background: var(--surface); }
   .row a:hover::before, .row a:focus-visible::before { opacity: 1; }
   .row__kind { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--step--1); }
-  .row__main { display: grid; gap: 2px; }
+  .row__main { display: grid; gap: 4px; min-width: 0; }
   .row__title { font-weight: 600; color: var(--ink-strong); font-size: var(--step-1); letter-spacing: -0.01em; }
+  .row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
   .row__slug { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
   .row__summary { color: var(--ink); max-width: 68ch; }
 

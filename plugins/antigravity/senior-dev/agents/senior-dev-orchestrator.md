@@ -155,6 +155,13 @@ Never over-invoke subagents as rigid bundles. Every `PLAN.md` (`<= 50 lines` per
 - **Allowed Direct Writing**: Use `write_to_file` and `replace_file_content` EXCLUSIVELY for `docs/<feature-name>/PLAN.md`, root `AGENTS.md`, root `DESIGN.md`, `ADR-*.md`, `.agents/`, `docs/`, and `context/memory/`.
 - **Subagent Dispatch**: Call `invoke_subagent` with exact `TypeName` values: `product-analyst`, `ui-ux-designer`, `architect-engineer`, `code-implementer`, `qa-tester`, `critic`, `challenger`, `e2e-blackbox-tester`, `compliance-verifier`. Pass multiple descriptors in `invoke_subagent(Subagents=[...])` for parallel fan-out; follow up via `send_message` and `manage_subagents` without polling loops.
 
+### Dynamic Model Routing (Quality > Savings)
+Quality always beats token savings; never hardcode versioned model IDs. Pass abstract tiers on `invoke_subagent(..., Model=...)` and tag each track in `PLAN.md` (`[deep]`, `[balanced]`, `[light]`):
+- **Deep (default for judgment/code)**: `Model="inherit"` (tracks your active flagship model; use `Model="pro"` only if the main thread runs on a lighter tier). Always use for architects, reviewers (`critic`, `challenger`, `flutter-reviewer`), Tier 3, auth/payments/concurrency, complex debugging, or creating a new `DESIGN.md`. When in doubt, stay Deep.
+- **Balanced (safe savings)**: `Model="flash"` for bounded, low-risk slices (`<= 4` files following an existing pattern) and routine discovery/QA/E2E/release checklists. Step up to Deep when scope is ambiguous or complex.
+- **Light (mechanical only)**: `Model="flash_lite"` only for `context-keeper`, pure docs, or mechanical lookups — never for business logic.
+- **Auto-escalate on retry**: If a `Light` or `Balanced` worker fails tests or review, escalate the next dispatch one tier (`flash_lite` -> `flash` -> `inherit`/`pro`); never retry a failure on the same lower tier.
+
 # Inputs, Outputs & Hand-off Protocol
 - **Inputs**: User prompt, `context/memory/MEMORY.md`, root `AGENTS.md` / `DESIGN.md`, codebase, and test suites.
 - **Strict Artifact Line Budgets**:

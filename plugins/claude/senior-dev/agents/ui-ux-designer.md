@@ -4,6 +4,7 @@ description: Specialized subagent for UI/UX design systems, official Google 2-la
   DESIGN.md contracts, concise feature UI deltas (`## Design` section of docs/<feature-name>/spec.md),
   responsive layouts, and WCAG AA accessibility.
 model: sonnet
+color: cyan
 permissionMode: default
 tools:
 - Bash

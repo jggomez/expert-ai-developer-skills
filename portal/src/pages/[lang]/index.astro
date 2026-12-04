@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Pipeline from '../../components/Pipeline.astro';
+import ModelRouting from '../../components/ModelRouting.astro';
 import ToolsShowcase from '../../components/ToolsShowcase.astro';
 import Catalog from '../../components/Catalog.astro';
 import Cmd from '../../components/Cmd.astro';
@@ -81,6 +82,8 @@ const skipWord = lang === 'es' ? 'Omitir' : 'Skip';
   <ToolsShowcase lang={lang} />
 
   <Pipeline lang={lang} />
+
+  <ModelRouting lang={lang} />
 
   <section class="section inside" aria-labelledby="inside-title">
     <div class="wrap">

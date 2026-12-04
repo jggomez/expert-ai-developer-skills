@@ -5,6 +5,7 @@ description: Specialized subagent for Flutter architecture decisions — choosin
   deciding what belongs in the UI/logic/data layers, and recording concise MADR ADRs
   (<= 55 lines).
 model: inherit
+color: blue
 permissionMode: default
 tools:
 - Bash

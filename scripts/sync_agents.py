@@ -24,6 +24,7 @@ from claude_sync_config import (  # noqa: E402
     CLAUDE_AGENT_OVERRIDES,
     CLAUDE_ORCHESTRATOR_TOOLS,
     CLAUDE_PLUGIN_DEPENDENCIES,
+    CLAUDE_VALID_COLORS,
     CLAUDE_WORKER_TOOLS,
     E2E_APPENDIX,
     GATED_PLUGINS,
@@ -152,10 +153,18 @@ def format_claude_agent(content: str, name: str, plugin_name: str = "") -> str:
     tools = list(CLAUDE_ORCHESTRATOR_TOOLS if is_orch else CLAUDE_WORKER_TOOLS)
     tools += [t for t in override.get("extra_tools", []) if t not in tools]
 
+    color = override.get("color")
+    if color not in CLAUDE_VALID_COLORS:
+        raise ValueError(
+            f"Claude agent '{name}' has invalid or missing color {color!r}; "
+            f"expected one of {CLAUDE_VALID_COLORS}"
+        )
+
     claude_fm = {
         "name": name,
         "description": fm.get("description", ""),
         "model": override.get("model", "inherit"),
+        "color": color,
         "permissionMode": "default",
         "tools": tools,
     }

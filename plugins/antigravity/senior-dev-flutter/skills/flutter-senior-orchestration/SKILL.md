@@ -97,8 +97,8 @@ These apply in every Tier when a task creates or changes UI on a project with a 
 - Mark tasks complete in `PLAN.md`, sync root `AGENTS.md` (`<= 90 lines`) if changed, and update `context/memory/` (`MEMORY.md <= 80-100 lines`, topic pages if changed, `5-8 line` log entry in `context/memory/log/YYYY-MM-DD.md`). Never write checkpoints on intermediate turns.
 
 ## Usage
-- **Claude Code**: Invoke via `/skill flutter-senior-orchestration` or `flutter-feature-orchestrator`, dispatching parallel `Agent` calls.
-- **Google Antigravity**: Dispatch subagents via `invoke_subagent`, gate alignment via `ask_question`, and verify with `flutter analyze` and `flutter test`.
+- **Claude Code**: Invoke via `/skill flutter-senior-orchestration` or `flutter-feature-orchestrator`, dispatching parallel `Agent(subagent_type="...", model="opus"|"sonnet"|"haiku", prompt="...")` calls (omit `model` for Deep/inherit quality; never hardcode versioned IDs; escalate on retry `>= 2`).
+- **Google Antigravity**: Dispatch subagents via `invoke_subagent` (`Model="inherit"|"pro"|"flash"|"flash_lite"` per slice complexity with quality > savings and retry escalation), gate alignment via `ask_question`, and verify with `flutter analyze` and `flutter test`.
 
 ## Red Flags
 - Reusing a previous change's `Invoke / SKIP` row for a new request, or running the full suite once per agent instead of at most once per change.

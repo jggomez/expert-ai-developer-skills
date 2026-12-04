@@ -59,6 +59,9 @@ export const UI = {
     viewSource: 'Ver el código fuente',
     backToCatalog: 'Volver al catálogo',
     model: 'Modelo',
+    modelClaude: 'Claude Code',
+    modelAntigravity: 'Antigravity',
+    agentColor: 'Color',
     schedule: 'Horario',
     command: 'Comando',
     hosts: 'Funciona en',
@@ -111,6 +114,9 @@ export const UI = {
     viewSource: 'View the source',
     backToCatalog: 'Back to the catalog',
     model: 'Model',
+    modelClaude: 'Claude Code',
+    modelAntigravity: 'Antigravity',
+    agentColor: 'Color',
     schedule: 'Schedule',
     command: 'Command',
     hosts: 'Works in',
@@ -170,6 +176,89 @@ export const KIND_BLURBS = {
 };
 
 export const HOST_LABELS = { claude: 'Claude Code', antigravity: 'Antigravity' };
+
+export const AGENT_COLOR_LABELS = {
+  es: {
+    purple: 'Púrpura',
+    cyan: 'Cian',
+    blue: 'Azul',
+    green: 'Verde',
+    yellow: 'Amarillo',
+    orange: 'Naranja',
+    red: 'Rojo',
+    pink: 'Rosa',
+  },
+  en: {
+    purple: 'Purple',
+    cyan: 'Cyan',
+    blue: 'Blue',
+    green: 'Green',
+    yellow: 'Yellow',
+    orange: 'Orange',
+    red: 'Red',
+    pink: 'Pink',
+  },
+};
+
+export function agentColorLabel(lang, color) {
+  return AGENT_COLOR_LABELS[lang]?.[color] ?? color;
+}
+
+/** Dynamic model routing tiers shared by orchestrators across both hosts. */
+export const MODEL_ROUTING = {
+  title: {
+    es: 'Enrutamiento dinámico de modelos',
+    en: 'Dynamic model routing',
+  },
+  lead: {
+    es: 'Los orquestadores asignan el modelo de cada subagente según la complejidad y el riesgo de la tarea, con alias móviles para ambos hosts.',
+    en: 'Orchestrators match each subagent’s model to task complexity and risk, using rolling aliases across both hosts.',
+  },
+  bands: [
+    {
+      key: 'deep',
+      name: { es: 'Profundo', en: 'Deep' },
+      when: {
+        es: 'Arquitectura, diseño, lógica crítica (autenticación, pagos, concurrencia), cambios en varios módulos y revisión profunda.',
+        en: 'Architecture, design, high-risk logic (auth, payments, concurrency), multi-module builds and critical reviews.',
+      },
+      antigravity: ['inherit', 'pro'],
+      claude: ['inherit', 'opus'],
+    },
+    {
+      key: 'balanced',
+      name: { es: 'Balanceado', en: 'Balanced' },
+      when: {
+        es: 'Implementación estándar acotada a un módulo, pruebas unitarias y de integración, QA y verificación de cumplimiento.',
+        en: 'Standard single-module implementation, unit and integration tests, QA runs and compliance checks.',
+      },
+      antigravity: ['flash'],
+      claude: ['sonnet'],
+    },
+    {
+      key: 'light',
+      name: { es: 'Ligero', en: 'Light' },
+      when: {
+        es: 'Trabajo mecánico y acotado: guardar o recuperar la memoria compartida, búsquedas rápidas y ajustes triviales.',
+        en: 'Bounded mechanical tasks: saving or restoring shared memory, quick lookups and trivial edits.',
+      },
+      antigravity: ['flash_lite'],
+      claude: ['haiku'],
+    },
+  ],
+  rules: {
+    es: [
+      { label: 'Calidad > ahorro', text: 'Ante la duda o cuando sube el riesgo, el orquestador permanece en el nivel Profundo (inherit).' },
+      { label: 'Escalamiento automático al reintentar', text: 'Si un subagente falla o requiere un segundo intento, escala automáticamente: Ligero → Balanceado → Profundo.' },
+      { label: 'Cero cambios al plugin cuando salen modelos nuevos', text: 'Se usan alias móviles (inherit, pro, flash, flash_lite, opus, sonnet, haiku), nunca IDs con versión fija.' },
+    ],
+    en: [
+      { label: 'Quality > savings', text: 'When in doubt or when risk rises, the orchestrator stays on the Deep tier (inherit).' },
+      { label: 'Auto-escalation on retry', text: 'If a subagent fails or needs another pass, it escalates automatically: Light → Balanced → Deep.' },
+      { label: 'Zero plugin updates when new models ship', text: 'Agents rely on rolling aliases (inherit, pro, flash, flash_lite, opus, sonnet, haiku), never hardcoded versioned IDs.' },
+    ],
+  },
+};
 
 /** The orchestrator pipeline; each phase lists the catalog ids active in it. */
 export const PIPELINE = [

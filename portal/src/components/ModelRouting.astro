@@ -1,0 +1,169 @@
+---
+import { HOST_LABELS, MODEL_ROUTING } from '../lib/site.mjs';
+
+interface Props { lang: 'es' | 'en' }
+const { lang } = Astro.props;
+const rules = MODEL_ROUTING.rules[lang];
+---
+<section class="section routing" aria-labelledby="routing-title">
+  <div class="wrap">
+    <div class="section__head">
+      <h2 id="routing-title">{MODEL_ROUTING.title[lang]}</h2>
+      <p>{MODEL_ROUTING.lead[lang]}</p>
+    </div>
+
+    <div class="routing__grid">
+      {MODEL_ROUTING.bands.map((band) => (
+        <article class="routing__card" data-band={band.key}>
+          <h3 class="routing__name">{band.name[lang]}</h3>
+          <p class="routing__when">{band.when[lang]}</p>
+          <dl class="routing__models">
+            <div>
+              <dt>{HOST_LABELS.antigravity}</dt>
+              <dd>
+                {band.antigravity.map((alias) => (
+                  <code class="routing__chip">{alias}</code>
+                ))}
+              </dd>
+            </div>
+            <div>
+              <dt>{HOST_LABELS.claude}</dt>
+              <dd>
+                {band.claude.map((alias) => (
+                  <code class="routing__chip">{alias}</code>
+                ))}
+              </dd>
+            </div>
+          </dl>
+        </article>
+      ))}
+    </div>
+
+    <div class="routing__note">
+      <ul class="routing__rules">
+        {rules.map((rule) => (
+          <li>
+            <strong>{rule.label}.</strong> {rule.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .routing { border-top: 1px solid var(--line); }
+
+  .routing__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .routing__card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 20px;
+  }
+
+  .routing__name {
+    font-size: var(--step-1);
+    font-weight: 700;
+    color: var(--ink-strong);
+    letter-spacing: -0.015em;
+  }
+
+  .routing__when {
+    flex: 1;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .routing__models {
+    margin: 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 10px;
+  }
+
+  .routing__models div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+
+  .routing__models dt {
+    color: var(--muted);
+    font-size: var(--step--1);
+    font-weight: 500;
+  }
+
+  .routing__models dd {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .routing__chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--r-sm);
+    background: var(--bg);
+    color: var(--ink-strong);
+    border: 1px solid var(--line);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .routing__note {
+    margin-top: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 18px 20px;
+  }
+
+  .routing__rules {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .routing__rules li {
+    min-width: 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .routing__rules strong {
+    color: var(--ink-strong);
+    font-weight: 600;
+  }
+
+  @media (max-width: 900px) {
+    .routing__grid,
+    .routing__rules {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

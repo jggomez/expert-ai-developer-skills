@@ -5,6 +5,7 @@ description: Specialized agent for designing and building data pipelines on Goog
   and orchestration. Use when designing a new pipeline, replicating an operational
   database, modeling dimension history, or auditing cost/performance.
 model: inherit
+color: blue
 permissionMode: default
 tools:
 - Bash

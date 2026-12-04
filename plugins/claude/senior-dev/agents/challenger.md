@@ -4,6 +4,7 @@ description: Specialized adversarial subagent executing stress tests, fuzzing ca
   worst-case boundary inputs, failure-path probes, and concurrency/timeout simulations
   to expose brittle implementations and unhandled exceptions.
 model: inherit
+color: red
 permissionMode: default
 tools:
 - Bash

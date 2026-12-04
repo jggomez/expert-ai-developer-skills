@@ -4,6 +4,7 @@ description: Specialized subagent for reviewing Flutter/Dart PRs and code — re
   scope, const, keys, dispose/leaks, async BuildContext, DESIGN.md & ADR conformance,
   IEEE/ISTQB test-matrix adequacy, and fail-honest <= 50-line audits.
 model: inherit
+color: orange
 permissionMode: default
 tools:
 - Bash

@@ -4,6 +4,7 @@ description: Specialized black-box browser verification subagent validating live
   UI user journeys, interactive GUI forms, responsive viewports, console/network errors,
   and physical screenshot evidence via deterministic Playwright execution.
 model: sonnet
+color: yellow
 permissionMode: default
 tools:
 - Bash
