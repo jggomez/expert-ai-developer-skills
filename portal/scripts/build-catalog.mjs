@@ -186,15 +186,32 @@ export function buildCatalog(repo, { mediaOut = null } = {}) {
       for (const file of listFiles(join(repo, 'plugins', host, p.name, 'agents'), '.md')) {
         const slug = basename(file, '.md');
         const path = `plugins/${host}/${p.name}/agents/${file}`;
-        const entry = agentSeen.get(slug) ?? { slug, path, description: '', model: '', plugins: new Set(), claudePlugins: new Set(), hosts: new Set() };
+        const entry = agentSeen.get(slug) ?? {
+          slug,
+          path,
+          description: '',
+          model: '',
+          antigravityModel: '',
+          color: '',
+          plugins: new Set(),
+          claudePlugins: new Set(),
+          hosts: new Set(),
+        };
         entry.plugins.add(p.name);
         if (host === 'claude') entry.claudePlugins.add(p.name);
         entry.hosts.add(host);
-        if (!entry.description || host === 'claude') {
-          const { data } = readFrontmatter(join(repo, path));
+        const { data } = readFrontmatter(join(repo, path));
+        if (host === 'claude') {
+          if (data.model) entry.model = clean(data.model);
+          if (data.color) entry.color = clean(data.color);
           if (data.description) {
             entry.description = clean(data.description);
-            entry.model = clean(data.model);
+            entry.path = path;
+          }
+        } else if (host === 'antigravity') {
+          if (data.model) entry.antigravityModel = clean(data.model);
+          if (!entry.description && data.description) {
+            entry.description = clean(data.description);
             entry.path = path;
           }
         }
@@ -206,7 +223,7 @@ export function buildCatalog(repo, { mediaOut = null } = {}) {
     const owners = [...a.plugins].sort();
     const home = [...a.claudePlugins].sort()[0] ?? owners[0];
     const isOrchestrator = a.slug.endsWith('orchestrator');
-    items.push({
+    const agentItem = {
       id: `agent/${a.slug}`,
       type: 'agent',
       slug: a.slug,
@@ -218,7 +235,11 @@ export function buildCatalog(repo, { mediaOut = null } = {}) {
       includedIn: owners,
       homePlugin: home,
       install: isOrchestrator ? { claude: `claude --agent ${home}:${a.slug}` } : {},
-    });
+    };
+    if (a.antigravityModel) agentItem.antigravityModel = a.antigravityModel;
+    else if (a.hosts.has('antigravity')) agentItem.antigravityModel = 'inherit';
+    if (a.color) agentItem.color = a.color;
+    items.push(agentItem);
   }
 
   const hookSeen = new Map();

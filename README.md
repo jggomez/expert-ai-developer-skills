@@ -45,6 +45,7 @@ Senior AI Dev Kit ships the same engineering workflow for two hosts, **Claude Co
 - **Risk-based workflow.** Tasks are triaged into three tiers: small fixes skip discovery and review committees; risky changes get full discovery, user sign-off and adversarial review. Every new request is triaged again on its own.
 - **Incremental testing.** The QA matrix grows with each change, only affected tests run, and the full suite runs at most once per change.
 - **Specialist subagents.** Orchestrators delegate to product analyst, UI/UX designer, architect, implementer, QA tester, critic, challenger, E2E black-box tester and compliance verifier.
+- **Dynamic model routing & visual agent colors.** Orchestrators pick rolling model tiers per task slice (`Quality > Savings`, auto-escalating on retries) with no hardcoded model IDs, and Claude Code subagents ship with role-based terminal badge colors.
 - **Enforced guardrails.** Hooks block code edits without a `PLAN.md`, block commits to protected branches, and run the test suite before a turn can end.
 - **Cost-aware sessions.** In Claude Code, a hook warns when a session's context passes 200k tokens (save context, start a new session), and an agent whose tests fail 3 times in a row is told to stop and report the blocker.
 - **Honest verification.** The E2E tester starts the app and uses it in a real browser, against the real backend. Hooks reject fake data, network stubs and any `PASSED` verdict without fresh proof. Flutter web is included; mobile-only apps are not run.
@@ -106,14 +107,18 @@ npx skills add jggomez/expert-ai-developer-skills --skill python-expert
 
 ## Subagents
 
-| Role | Subagents |
-| :--- | :--- |
-| Orchestrators | `senior-dev-orchestrator`, `flutter-feature-orchestrator`, `python-backend-orchestrator` |
-| Discovery | `product-analyst`, `ui-ux-designer`, `architect-engineer`, `flutter-architect` |
-| Implementation | `code-implementer`, `flutter-implementer` |
-| Verification | `qa-tester`, `critic`, `challenger`, `e2e-blackbox-tester`, `compliance-verifier`, `flutter-reviewer` |
-| Specialists | `senior-data-engineer`, `sql-query-optimizer` |
-| Operations | `context-keeper`, `flutter-release-engineer` |
+| Role | Claude color | Default tier (`Antigravity / Claude`) | Subagents |
+| :--- | :--- | :--- | :--- |
+| Orchestrators | `purple` | `inherit` / `inherit` | `senior-dev-orchestrator`, `flutter-feature-orchestrator`, `python-backend-orchestrator` |
+| Product & UI/UX | `cyan` | `flash` / `sonnet` | `product-analyst`, `ui-ux-designer` |
+| Architecture & Data | `blue` | `inherit` / `inherit` | `architect-engineer`, `flutter-architect`, `senior-data-engineer`, `sql-query-optimizer` |
+| Implementation | `green` | `inherit` / `inherit` | `code-implementer`, `flutter-implementer` |
+| QA & E2E | `yellow` | `flash` / `sonnet` | `qa-tester`, `e2e-blackbox-tester` |
+| Code review | `orange` | `inherit` / `inherit` | `critic`, `flutter-reviewer` |
+| Release | `orange` | `flash` / `sonnet` | `flutter-release-engineer` |
+| Adversarial | `red` | `inherit` / `inherit` | `challenger` |
+| Compliance | `red` | `inherit` / `sonnet` | `compliance-verifier` |
+| Memory | `pink` | `flash_lite` / `haiku` | `context-keeper` |
 
 ## Skills
 
@@ -168,6 +173,21 @@ flowchart LR
 ```
 
 Every task starts with a `PLAN.md`. Discovery writes a single `docs/<feature-name>/spec.md`; implementers work on disjoint files or, when they must share files, separate git worktrees (in Claude Code set `"worktree": {"baseRef": "head"}`, see [docs/claude-code-installation.md](docs/claude-code-installation.md#parallel-workers-in-their-own-worktree)); reviewers return verdicts instead of writing report files. Full description: [docs/architecture.md](docs/architecture.md). Operating rules for agents: [AGENTS.md](AGENTS.md).
+
+### Dynamic model routing
+
+Orchestrators choose a rolling model band per task slice under a **Quality > Savings** policy and escalate automatically on retries:
+
+```mermaid
+flowchart LR
+    T["Task Slice<br/>(Quality > Savings)"] -->|"Architecture, complex build, review"| D["Deep<br/>Antigravity: inherit / pro<br/>Claude: inherit / opus"]
+    T -->|"Specs, UI, QA, E2E, scoped fix"| B["Balanced<br/>Antigravity: flash<br/>Claude: sonnet"]
+    T -->|"Memory sync & boilerplate"| L["Light<br/>Antigravity: flash_lite<br/>Claude: haiku"]
+    L -->|"Retry escalation"| B
+    B -->|"Retry escalation"| D
+```
+
+Rolling family aliases keep plugins up to date automatically as new models ship, without editing hardcoded model IDs.
 
 ## Repository layout
 

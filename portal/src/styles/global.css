@@ -89,6 +89,28 @@ code, kbd, pre { font-family: var(--mono); }
 [data-kind='sidecar'] { --kind: var(--k-sidecar); }
 [data-kind='tool'] { --kind: var(--k-tool); }
 
+/* Agent color tokens (WCAG AA >= 5.2:1 ink/tint pairs). */
+[data-agent-color='purple'] { --ac-fg: #6d28d9; --ac-bg: #f3eefd; }
+[data-agent-color='cyan']   { --ac-fg: #0c6983; --ac-bg: #e6f6fa; }
+[data-agent-color='blue']   { --ac-fg: #1d4ed8; --ac-bg: #eaf0fe; }
+[data-agent-color='green']  { --ac-fg: #146c35; --ac-bg: #e8f7ee; }
+[data-agent-color='yellow'] { --ac-fg: #854d0e; --ac-bg: #fef6d8; }
+[data-agent-color='orange'] { --ac-fg: #b53a08; --ac-bg: #fff0e5; }
+[data-agent-color='red']    { --ac-fg: #b91c1c; --ac-bg: #fdeaea; }
+[data-agent-color='pink']   { --ac-fg: #be185d; --ac-bg: #fcebf3; }
+
+.agent-color {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 9px; border-radius: 999px;
+  background: var(--ac-bg); color: var(--ac-fg);
+  border: 1px solid color-mix(in srgb, var(--ac-fg) 24%, transparent);
+  font-size: 0.75rem; font-weight: 600; line-height: 1.25; white-space: nowrap;
+}
+.agent-color__dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--ac-fg); flex: none;
+}
+
 /* Buttons */
 .btn {
   display: inline-flex; align-items: center; gap: 8px;

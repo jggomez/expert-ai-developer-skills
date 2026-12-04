@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LANGS, PIPELINE, UI, KINDS, KIND_LABELS, KIND_BLURBS, catalogItems, getItem, itemText, swapLangPath, translations } from '../../src/lib/site.mjs';
+import { AGENT_COLOR_LABELS, LANGS, MODEL_ROUTING, PIPELINE, UI, KINDS, KIND_LABELS, KIND_BLURBS, catalogItems, getItem, itemText, swapLangPath, translations } from '../../src/lib/site.mjs';
 
 describe('bilingual content', () => {
   it.each(LANGS)('has a %s title, summary and use for every catalog item', (lang) => {
@@ -42,6 +42,30 @@ describe('bilingual content', () => {
 
   it('throws on a missing translation instead of rendering blank text', () => {
     expect(() => itemText('es', 'skill/does-not-exist')).toThrow(/Missing es translation/);
+  });
+
+  it('defines all three dynamic model routing bands in both languages', () => {
+    expect(MODEL_ROUTING.bands.map((b) => b.key)).toEqual(['deep', 'balanced', 'light']);
+    for (const lang of LANGS) {
+      expect(MODEL_ROUTING.title[lang]?.trim()).toBeTruthy();
+      expect(MODEL_ROUTING.lead[lang]?.trim()).toBeTruthy();
+      expect(MODEL_ROUTING.rules[lang]?.length).toBeGreaterThanOrEqual(3);
+      for (const band of MODEL_ROUTING.bands) {
+        expect(band.name[lang]?.trim(), `${lang} ${band.key} name`).toBeTruthy();
+        expect(band.when[lang]?.trim(), `${lang} ${band.key} when`).toBeTruthy();
+        expect(band.antigravity.length, `${band.key} antigravity`).toBeGreaterThan(0);
+        expect(band.claude.length, `${band.key} claude`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('defines labels for all eight agent badge colors in both languages', () => {
+    const colors = ['purple', 'cyan', 'blue', 'green', 'yellow', 'orange', 'red', 'pink'];
+    for (const lang of LANGS) {
+      for (const color of colors) {
+        expect(AGENT_COLOR_LABELS[lang][color]?.trim(), `${lang} ${color}`).toBeTruthy();
+      }
+    }
   });
 });
 

@@ -4,7 +4,7 @@ import Cmd from '../../../components/Cmd.astro';
 import Glyph from '../../../components/Glyph.astro';
 import ScreenViewer from '../../../components/ScreenViewer.astro';
 import ToolInstall from '../../../components/ToolInstall.astro';
-import { HOST_LABELS, LANGS, TOOLS, UI, catalogItems, getItem, itemText, itemUrl, kindLabel } from '../../../lib/site.mjs';
+import { HOST_LABELS, LANGS, TOOLS, UI, agentColorLabel, catalogItems, getItem, itemText, itemUrl, kindLabel } from '../../../lib/site.mjs';
 
 export function getStaticPaths() {
   return LANGS.flatMap((lang) =>
@@ -120,7 +120,27 @@ const isTool = item.type === 'tool' && Boolean(TOOLS[item.slug]);
             <dd>{item.hosts.map((h: string) => HOST_LABELS[h]).join(', ')}</dd>
           </div>
           {item.type === 'agent' && item.model && (
-            <div><dt>{t.model}</dt><dd>{item.model}</dd></div>
+            <div>
+              <dt>{item.antigravityModel ? `${t.model} (${t.modelClaude})` : t.model}</dt>
+              <dd><code>{item.model}</code></dd>
+            </div>
+          )}
+          {item.type === 'agent' && item.antigravityModel && (
+            <div>
+              <dt>{`${t.model} (${t.modelAntigravity})`}</dt>
+              <dd><code>{item.antigravityModel}</code></dd>
+            </div>
+          )}
+          {item.type === 'agent' && item.color && (
+            <div>
+              <dt>{t.agentColor}</dt>
+              <dd>
+                <span class="agent-color agent-color--fact" data-agent-color={item.color}>
+                  <span class="agent-color__dot" aria-hidden="true"></span>
+                  {agentColorLabel(lang, item.color)}
+                </span>
+              </dd>
+            </div>
           )}
           {item.schedule && (
             <div><dt>{t.schedule}</dt><dd><code>{item.schedule}</code></dd></div>
@@ -185,10 +205,11 @@ const isTool = item.type === 'tool' && Boolean(TOOLS[item.slug]);
   .side__label { font-size: var(--step--1); color: var(--muted); margin-top: 4px; }
   .side__note { color: var(--muted); font-size: 0.9375rem; }
   .side__facts { margin: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
-  .side__facts div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: var(--step--1); }
+  .side__facts div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: var(--step--1); }
   .side__facts dt { color: var(--muted); }
   .side__facts dd { margin: 0; color: var(--ink-strong); font-weight: 500; text-align: right; }
   .side__facts code { font-size: 0.8125rem; }
+  .agent-color--fact { min-height: 28px; padding: 0 11px; }
   .pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .pills a {
     display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 999px;

@@ -1201,7 +1201,9 @@
         "senior-dev"
       ],
       "homePlugin": "senior-dev",
-      "install": {}
+      "install": {},
+      "antigravityModel": "inherit",
+      "color": "blue"
     },
     {
       "id": "agent/challenger",
@@ -1221,7 +1223,9 @@
         "senior-dev-flutter"
       ],
       "homePlugin": "senior-dev",
-      "install": {}
+      "install": {},
+      "antigravityModel": "inherit",
+      "color": "red"
     },
     {
       "id": "agent/code-implementer",
@@ -1240,7 +1244,9 @@
         "senior-dev"
       ],
       "homePlugin": "senior-dev",
-      "install": {}
+      "install": {},
+      "antigravityModel": "inherit",
+      "color": "green"
     },
     {
       "id": "agent/compliance-verifier",
@@ -1259,7 +1265,9 @@
         "senior-dev"
       ],
       "homePlugin": "senior-dev",
-      "install": {}
+      "install": {},
+      "antigravityModel": "inherit",
+      "color": "red"
     },
     {
       "id": "agent/context-keeper",
@@ -1277,7 +1285,9 @@
         "shared-context"
       ],
       "homePlugin": "shared-context",
-      "install": {}
+      "install": {},
+      "antigravityModel": "flash_lite",
+      "color": "pink"
     },
     {
       "id": "agent/critic",
@@ -1297,7 +1307,9 @@
         "senior-dev-flutter"
       ],
       "homePlugin": "senior-dev",
-      "install": {}
+      "install": {},
+      "antigravityModel": "inherit",
+      "color": "orange"
     },
     {
       "id": "agent/e2e-blackbox-tester",
@@ -1317,7 +1329,9 @@
         "senior-dev-flutter"
       ],
       "homePlugin": "senior-dev",
-      "install": {}
+      "install": {},
+      "antigravityModel": "flash",
+      "color": "yellow"
     },
     {
       "id": "agent/flutter-architect",
@@ -1335,7 +1349,9 @@
         "senior-dev-flutter"
       ],
       "homePlugin": "senior-dev-flutter",
-      "install": {}
+      "install": {},
+      "antigravityModel": "inherit",
+      "color": "blue"
     },
     {
       "id": "agent/flutter-feature-orchestrator",
@@ -1355,7 +1371,9 @@
       "homePlugin": "senior-dev-flutter",
       "install": {
         "claude": "claude --agent senior-dev-flutter:flutter-feature-orchestrator"
-      }
+      },
+      "antigravityModel": "inherit",
+      "color": "purple"
     },
     {
       "id": "agent/flutter-implementer",
@@ -1373,7 +1391,9 @@
         "senior-dev-flutter"
       ],
       "homePlugin": "senior-dev-flutter",
-      "install": {}
+      "install": {},
+      "antigravityModel": "inherit",
+      "color": "green"
     },
     {
       "id": "agent/flutter-release-engineer",
@@ -1391,7 +1411,9 @@
         "senior-dev-flutter"
       ],
       "homePlugin": "senior-dev-flutter",
-      "install": {}
+      "install": {},
+      "antigravityModel": "flash",
+      "color": "orange"
     },
     {
       "id": "agent/flutter-reviewer",
@@ -1409,7 +1431,9 @@
         "senior-dev-flutter"
       ],
       "homePlugin": "senior-dev-flutter",
-      "install": {}
+      "install": {},
+      "antigravityModel": "inherit",
+      "color": "orange"
     },
     {
       "id": "agent/product-analyst",
@@ -1429,7 +1453,9 @@
         "senior-dev-flutter"
       ],
       "homePlugin": "senior-dev",
-      "install": {}
+      "install": {},
+      "antigravityModel": "flash",
+      "color": "cyan"
     },
     {
       "id": "agent/python-backend-orchestrator",
@@ -1449,7 +1475,9 @@
       "homePlugin": "python-backend",
       "install": {
         "claude": "claude --agent python-backend:python-backend-orchestrator"
-      }
+      },
+      "antigravityModel": "inherit",
+      "color": "purple"
     },
     {
       "id": "agent/qa-tester",
@@ -1469,7 +1497,9 @@
         "senior-dev-flutter"
       ],
       "homePlugin": "senior-dev",
-      "install": {}
+      "install": {},
+      "antigravityModel": "flash",
+      "color": "yellow"
     },
     {
       "id": "agent/senior-data-engineer",
@@ -1487,7 +1517,9 @@
         "senior-data-engineer"
       ],
       "homePlugin": "senior-data-engineer",
-      "install": {}
+      "install": {},
+      "antigravityModel": "inherit",
+      "color": "blue"
     },
     {
       "id": "agent/senior-dev-orchestrator",
@@ -1507,7 +1539,9 @@
       "homePlugin": "senior-dev",
       "install": {
         "claude": "claude --agent senior-dev:senior-dev-orchestrator"
-      }
+      },
+      "antigravityModel": "inherit",
+      "color": "purple"
     },
     {
       "id": "agent/sql-query-optimizer",
@@ -1525,7 +1559,9 @@
         "sql-query-optimizer"
       ],
       "homePlugin": "sql-query-optimizer",
-      "install": {}
+      "install": {},
+      "antigravityModel": "inherit",
+      "color": "blue"
     },
     {
       "id": "agent/ui-ux-designer",
@@ -1545,7 +1581,9 @@
         "senior-dev-flutter"
       ],
       "homePlugin": "senior-dev",
-      "install": {}
+      "install": {},
+      "antigravityModel": "flash",
+      "color": "cyan"
     },
     {
       "id": "hook/agent-meter-hook",

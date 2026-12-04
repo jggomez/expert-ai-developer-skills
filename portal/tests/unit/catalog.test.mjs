@@ -43,6 +43,23 @@ describe('buildCatalog on the real repository', () => {
     const wf = catalog.items.find((i) => i.id === 'workflow/ship-workflow');
     expect(wf.command).toBe('/ship');
   });
+
+  it('extracts agent color, Claude default model, and Antigravity default model for every agent', () => {
+    const validColors = new Set(['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan']);
+    const agents = catalog.items.filter((i) => i.type === 'agent');
+    expect(agents.length).toBeGreaterThan(0);
+    for (const agent of agents) {
+      expect(validColors.has(agent.color), `${agent.id} color=${agent.color}`).toBe(true);
+      expect(agent.model, `${agent.id} model`).toBeTruthy();
+      expect(agent.antigravityModel, `${agent.id} antigravityModel`).toBeTruthy();
+    }
+    const keeper = catalog.items.find((i) => i.id === 'agent/context-keeper');
+    expect(keeper).toMatchObject({
+      color: 'pink',
+      model: 'haiku',
+      antigravityModel: 'flash_lite',
+    });
+  });
 });
 
 describe('buildCatalog on a minimal fixture', () => {
@@ -66,5 +83,33 @@ describe('buildCatalog on a minimal fixture', () => {
     const file = join(root, 'bad.md');
     writeFileSync(file, '---\nname: [unclosed\n---\nbody');
     expect(() => readFrontmatter(file)).toThrow(/Invalid frontmatter/);
+  });
+
+  it('merges Claude color/model and Antigravity model for dual-host agents', () => {
+    // Arrange
+    const root = mkdtempSync(join(tmpdir(), 'catalog-'));
+    mkdirSync(join(root, 'plugins', 'claude', 'p1', '.claude-plugin'), { recursive: true });
+    mkdirSync(join(root, 'plugins', 'claude', 'p1', 'agents'), { recursive: true });
+    writeFileSync(join(root, 'plugins', 'claude', 'p1', '.claude-plugin', 'plugin.json'), '{"name":"p1","description":"Plugin one."}');
+    writeFileSync(
+      join(root, 'plugins', 'claude', 'p1', 'agents', 'helper.md'),
+      '---\nname: helper\ndescription: Claude helper.\nmodel: haiku\ncolor: cyan\n---\n# Helper\n',
+    );
+    mkdirSync(join(root, 'plugins', 'antigravity', 'p1', 'agents'), { recursive: true });
+    writeFileSync(join(root, 'plugins', 'antigravity', 'p1', 'plugin.json'), '{"name":"p1","description":"Plugin one."}');
+    writeFileSync(
+      join(root, 'plugins', 'antigravity', 'p1', 'agents', 'helper.md'),
+      '---\nname: helper\ndescription: AGY helper.\nmodel: flash_lite\n---\n# Helper\n',
+    );
+    // Act
+    const catalog = buildCatalog(root);
+    // Assert
+    const agent = catalog.items.find((i) => i.id === 'agent/helper');
+    expect(agent).toMatchObject({
+      model: 'haiku',
+      antigravityModel: 'flash_lite',
+      color: 'cyan',
+      hosts: ['antigravity', 'claude'],
+    });
   });
 });

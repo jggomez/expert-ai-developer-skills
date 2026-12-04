@@ -1,23 +1,16 @@
 # Plan: Claude Plugin Colors & Dynamic Runtime Model Routing
 
-## Goal
-1. Assign role-based `color:` frontmatter to all 19 Claude Code plugin subagents via `scripts/claude_sync_config.py` and `scripts/sync_agents.py`.
-2. Add quality-first, version-agnostic dynamic runtime model routing (`Deep` / `Balanced` / `Light` + retry escalation) across both Google Antigravity (`invoke_subagent(..., Model=...)`) and Claude Code (`Agent(..., model=...)`).
-3. Align Antigravity `context-keeper` fallback to `flash_lite` (mirroring Claude `haiku`) while keeping all judgment/code defaults on `inherit`.
-
 ## Changes
 | ID | Request | Tier | product | design | arch | e2e | critic/challenger |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C-01 | Claude subagent colors + quality-first dynamic runtime model routing | Tier 2 | SKIP: clear approved plan | SKIP: no UI | SKIP: sync config & prompt contracts only | SKIP: no web UI | SKIP: small sync/prompt delta |
+| C-01 | Claude subagent colors + quality-first dynamic runtime model routing (`eb50cde`) — **DONE** | Tier 2 | SKIP: approved plan | SKIP: no UI | SKIP: sync/prompt contracts | SKIP: no web UI | SKIP: small delta |
+| C-02 | Local plugins + Google-style README diagram + Senior AI Dev Kit `portal/` — **DONE** | Tier 2 | SKIP: clear request | INVOKE: `spec.md` `## Design` (18L) | SKIP: one layer, static catalog JSON + docs | INVOKE: `PASSED` (`13/13` + 4 viewports) | SKIP: Tier 2 static UI & docs |
 
-## Execution Tracks
-- [x] **Track 1 (TDD Red)**: Add tests in `tests/structure/test_claude_optimization.py` and update `tests/structure/test_plugin_structure.py` (`AGY_FLASH_LITE_AGENTS`) + `tests/structure/test_shared_context_plugin.py`.
-- [x] **Track 2 (Sync & Colors)**: Update `scripts/claude_sync_config.py` (`CLAUDE_VALID_COLORS`, 19 agent colors, runtime model translation, orchestrator appendix) and `scripts/sync_agents.py` (`format_claude_agent` color validation & emission).
-- [x] **Track 3 (Routing & Fallbacks)**: Update `plugins/antigravity/shared-context/agents/context-keeper.md` (`flash_lite`), the 3 orchestrators (`senior-dev`, `senior-dev-flutter`, `python-backend`), and canonical skills (`loop-engineering`, `senior-dev-orchestrator`, `flutter-senior-orchestration`).
-- [x] **Track 4 (Sync & Verify)**: Run `python3 scripts/sync_plugin_skills.py && python3 scripts/sync_agents.py`, `pytest tests/`, `node --check`, `claude plugin validate .`, and `agy plugin validate`.
+## Data Contract (`portal/` — C-02)
+- Agent colors & default models (`model`, `antigravityModel`, `color`): extracted from real `plugins/{claude,antigravity}/*/agents/*.md` via `portal/scripts/build-catalog.mjs` -> `portal/src/data/catalog.json` (no demo data).
+- Dynamic model routing bands (`Deep` / `Balanced` / `Light`): static curated ES/EN copy in `portal/src/lib/site.mjs` (`data-source: none`).
 
-## Verification Criteria
-- `pytest tests/` exits `0` (all new and existing tests pass).
-- All 19 Claude agents declare a valid `color` from `CLAUDE_VALID_COLORS`; zero Antigravity agents declare `color`.
-- Zero hardcoded versioned model IDs in any plugin agent frontmatter.
-- `claude plugin validate .` and `agy plugin validate plugins/antigravity/*` exit `0`.
+## Status
+- [x] **C-01**: 19 Claude agent colors, Antigravity `context-keeper` `flash_lite`, 3 orchestrators + 3 skills dynamic routing, synced & verified (`eb50cde`).
+- [x] **C-02**: `README.md` Mermaid routing diagram + color table; `portal/` catalog, WCAG AA color pills, `ModelRouting.astro`, 23/23 Vitest, 250 Astro pages, 13/13 Playwright + 4-viewport evidence (`check_evidence.py` exit `0`); `qa-tester` `DONE`; `compliance-verifier` `APPROVED`.
+- [x] **Local plugins**: Antigravity updated locally (`5/5`); Claude Code updated from `origin/main` after merge.
