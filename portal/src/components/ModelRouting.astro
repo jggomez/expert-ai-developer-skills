@@ -1,15 +1,18 @@
 ---
 import { HOST_LABELS, MODEL_ROUTING } from '../lib/site.mjs';
 
-interface Props { lang: 'es' | 'en' }
-const { lang } = Astro.props;
+interface Props {
+  lang: 'es' | 'en';
+  embedded?: boolean;
+}
+const { lang, embedded = false } = Astro.props;
 const rules = MODEL_ROUTING.rules[lang];
 ---
-<section class="section routing" aria-labelledby="routing-title">
-  <div class="wrap">
-    <div class="section__head">
+<section class:list={['routing', embedded ? 'routing--embedded' : 'section']} aria-labelledby="routing-title">
+  <div class:list={[embedded ? 'routing__inner' : 'wrap']}>
+    <div class:list={[embedded ? 'routing__head' : 'section__head']}>
       <h2 id="routing-title">{MODEL_ROUTING.title[lang]}</h2>
-      <p>{MODEL_ROUTING.lead[lang]}</p>
+      <p class:list={[embedded && 'routing__lead']}>{MODEL_ROUTING.lead[lang]}</p>
     </div>
 
     <div class="routing__grid">
@@ -53,6 +56,23 @@ const rules = MODEL_ROUTING.rules[lang];
 
 <style>
   .routing { border-top: 1px solid var(--line); }
+  .routing--embedded { border-top: 0; min-width: 0; }
+  .routing__inner { min-width: 0; }
+  .routing__head { margin-bottom: 16px; }
+  .routing--embedded .routing__head h2 {
+    font-size: var(--step-0);
+    font-weight: 650;
+    color: var(--ink-strong);
+    margin-bottom: 8px;
+    letter-spacing: -0.005em;
+  }
+  .routing__lead {
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    max-width: 62ch;
+    overflow-wrap: anywhere;
+  }
 
   .routing__grid {
     display: grid;
@@ -160,8 +180,29 @@ const rules = MODEL_ROUTING.rules[lang];
     font-weight: 600;
   }
 
+  .routing--embedded .routing__grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 12px;
+  }
+
+  .routing--embedded .routing__card {
+    padding: 16px;
+    gap: 10px;
+  }
+
+  .routing--embedded .routing__note {
+    margin-top: 12px;
+    padding: 14px 16px;
+  }
+
+  .routing--embedded .routing__rules {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
   @media (max-width: 900px) {
     .routing__grid,
+    .routing--embedded .routing__grid,
     .routing__rules {
       grid-template-columns: 1fr;
     }

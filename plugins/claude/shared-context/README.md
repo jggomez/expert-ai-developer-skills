@@ -45,9 +45,9 @@ Use the context-keeper agent to archive a full session snapshot and roll up deci
 
 ### Agents
 
-| Agent | Role | Model |
-| :--- | :--- | :--- |
-| `context-keeper` | Maintains `context/memory/` and the session archive in its own context window, so the main agent spends no tokens on bookkeeping | `haiku` |
+| Agent | Role | Model | Color |
+| :--- | :--- | :--- | :--- |
+| `context-keeper` | Maintains `context/memory/` and the session archive in its own context window, so the main agent spends no tokens on bookkeeping | `haiku` | `pink` |
 
 ### Hooks
 

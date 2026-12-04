@@ -204,6 +204,19 @@ export function agentColorLabel(lang, color) {
   return AGENT_COLOR_LABELS[lang]?.[color] ?? color;
 }
 
+/** Plugins with orchestrators that dynamically route subagent models. */
+export const MODEL_ROUTING_PLUGINS = ['senior-dev', 'senior-dev-flutter', 'python-backend'];
+
+/** Compact default model summary for an agent row on plugin detail pages. */
+export function formatAgentModels(agent) {
+  return [
+    agent?.model && `Claude: ${agent.model}`,
+    agent?.antigravityModel && `Antigravity: ${agent.antigravityModel}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 /** Dynamic model routing tiers shared by orchestrators across both hosts. */
 export const MODEL_ROUTING = {
   title: {

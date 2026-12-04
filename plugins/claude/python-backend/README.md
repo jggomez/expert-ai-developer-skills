@@ -50,9 +50,11 @@ The gates apply in any session once the plugin is installed. Try "commit this di
 
 ### Agents
 
-| Agent | Role | Model |
-| :--- | :--- | :--- |
-| `python-backend-orchestrator` | Plans and governs FastAPI, Django and Flask work; writes `PLAN.md` and delegates to specialists | `inherit` |
+| Agent | Role | Model | Color |
+| :--- | :--- | :--- | :--- |
+| `python-backend-orchestrator` | Plans and governs FastAPI, Django and Flask work; writes `PLAN.md` and delegates to specialists | `inherit` | `purple` |
+
+**Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `Agent(..., model=...)` using rolling family aliases — `inherit` / `opus` (Deep) for architecture, code, and deep reviews; `sonnet` (Balanced) for specs, checklists, and QA; `haiku` (Light) for memory sync and bounded housekeeping. Any subagent on a cheaper tier auto-escalates to `inherit` / `opus` on retry `>= 2`.
 
 The orchestrator dispatches `senior-dev` specialists by their namespaced type: `senior-dev:product-analyst`, `senior-dev:ui-ux-designer`, `senior-dev:architect-engineer`, `senior-dev:code-implementer`, `senior-dev:qa-tester`, `senior-dev:compliance-verifier`, `senior-dev:critic`, `senior-dev:challenger` and `senior-dev:e2e-blackbox-tester`.
 

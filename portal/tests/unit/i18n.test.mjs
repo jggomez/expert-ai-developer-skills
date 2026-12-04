@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AGENT_COLOR_LABELS, LANGS, MODEL_ROUTING, PIPELINE, UI, KINDS, KIND_LABELS, KIND_BLURBS, catalogItems, getItem, itemText, swapLangPath, translations } from '../../src/lib/site.mjs';
+import { AGENT_COLOR_LABELS, LANGS, MODEL_ROUTING, MODEL_ROUTING_PLUGINS, PIPELINE, UI, KINDS, KIND_LABELS, KIND_BLURBS, catalogItems, formatAgentModels, getItem, itemText, swapLangPath, translations } from '../../src/lib/site.mjs';
 
 describe('bilingual content', () => {
   it.each(LANGS)('has a %s title, summary and use for every catalog item', (lang) => {
@@ -66,6 +66,20 @@ describe('bilingual content', () => {
         expect(AGENT_COLOR_LABELS[lang][color]?.trim(), `${lang} ${color}`).toBeTruthy();
       }
     }
+  });
+
+  it('lists only real orchestrator plugins for embedded model routing', () => {
+    expect(MODEL_ROUTING_PLUGINS).toEqual(['senior-dev', 'senior-dev-flutter', 'python-backend']);
+    for (const slug of MODEL_ROUTING_PLUGINS) {
+      expect(getItem(`plugin/${slug}`), slug).toBeDefined();
+    }
+  });
+
+  it('formats compact agent default models for dual-host and single-host agents', () => {
+    expect(formatAgentModels({ model: 'sonnet', antigravityModel: 'flash' })).toBe('Claude: sonnet · Antigravity: flash');
+    expect(formatAgentModels({ model: 'haiku' })).toBe('Claude: haiku');
+    expect(formatAgentModels({ antigravityModel: 'pro' })).toBe('Antigravity: pro');
+    expect(formatAgentModels({})).toBe('');
   });
 });
 

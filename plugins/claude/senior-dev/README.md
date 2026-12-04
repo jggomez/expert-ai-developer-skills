@@ -52,18 +52,20 @@ Ask the senior-dev:compliance-verifier agent for a release-readiness verdict on 
 
 ### Agents
 
-| Agent | Role | Model |
-| :--- | :--- | :--- |
-| `senior-dev-orchestrator` | Triages the task, writes `docs/<feature-name>/PLAN.md`, dispatches and coordinates subagents | `inherit` |
-| `product-analyst` | Clarifies business rules; writes user stories and acceptance criteria | `sonnet` |
-| `ui-ux-designer` | Maintains `DESIGN.md` and feature UI deltas; WCAG AA | `sonnet` |
-| `architect-engineer` | Module boundaries, API/DB contracts, MADR records | `inherit` |
-| `code-implementer` | Writes production code with Red-Green-Refactor TDD | `inherit` |
-| `qa-tester` | Runs the affected tests, the full suite once per change; extends `test-matrix.md` | `sonnet` |
-| `critic` | Independent review: complexity, DRY, SOLID, maintainability | `inherit` |
-| `challenger` | Stress tests, fuzzing, boundary and concurrency probes | `inherit` |
-| `e2e-blackbox-tester` | Browser journeys via Playwright MCP with screenshot evidence | `sonnet` |
-| `compliance-verifier` | Static analysis, security and NFR audit; final verdict | `sonnet` |
+| Agent | Role | Model | Color |
+| :--- | :--- | :--- | :--- |
+| `senior-dev-orchestrator` | Triages the task, writes `docs/<feature-name>/PLAN.md`, dispatches and coordinates subagents | `inherit` | `purple` |
+| `product-analyst` | Clarifies business rules; writes user stories and acceptance criteria | `sonnet` | `cyan` |
+| `ui-ux-designer` | Maintains `DESIGN.md` and feature UI deltas; WCAG AA | `sonnet` | `cyan` |
+| `architect-engineer` | Module boundaries, API/DB contracts, MADR records | `inherit` | `blue` |
+| `code-implementer` | Writes production code with Red-Green-Refactor TDD | `inherit` | `green` |
+| `qa-tester` | Runs the affected tests, the full suite once per change; extends `test-matrix.md` | `sonnet` | `yellow` |
+| `critic` | Independent review: complexity, DRY, SOLID, maintainability | `inherit` | `orange` |
+| `challenger` | Stress tests, fuzzing, boundary and concurrency probes | `inherit` | `red` |
+| `e2e-blackbox-tester` | Browser journeys via Playwright MCP with screenshot evidence | `sonnet` | `yellow` |
+| `compliance-verifier` | Static analysis, security and NFR audit; final verdict | `sonnet` | `red` |
+
+**Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `Agent(..., model=...)` using rolling family aliases — `inherit` / `opus` (Deep) for architecture, code, and deep reviews; `sonnet` (Balanced) for specs, checklists, and QA; `haiku` (Light) for memory sync and bounded housekeeping. Any subagent on a cheaper tier auto-escalates to `inherit` / `opus` on retry `>= 2`.
 
 ## Bundled Skills
 
