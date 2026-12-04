@@ -2,9 +2,10 @@
 import Base from '../../../layouts/Base.astro';
 import Cmd from '../../../components/Cmd.astro';
 import Glyph from '../../../components/Glyph.astro';
+import ModelRouting from '../../../components/ModelRouting.astro';
 import ScreenViewer from '../../../components/ScreenViewer.astro';
 import ToolInstall from '../../../components/ToolInstall.astro';
-import { HOST_LABELS, LANGS, TOOLS, UI, agentColorLabel, catalogItems, getItem, itemText, itemUrl, kindLabel } from '../../../lib/site.mjs';
+import { HOST_LABELS, LANGS, MODEL_ROUTING_PLUGINS, TOOLS, UI, agentColorLabel, catalogItems, formatAgentModels, getItem, itemText, itemUrl, kindLabel } from '../../../lib/site.mjs';
 
 export function getStaticPaths() {
   return LANGS.flatMap((lang) =>
@@ -38,6 +39,7 @@ if (item.type === 'skill') commands.push({ label: 'Agent Skills CLI', command: i
 if (item.type === 'agent' && item.install.claude) commands.push({ label: HOST_LABELS.claude, command: item.install.claude });
 const firstParent = item.homePlugin ? getItem(`plugin/${item.homePlugin}`) : parents[0];
 const isTool = item.type === 'tool' && Boolean(TOOLS[item.slug]);
+const showModelRouting = item.type === 'plugin' && MODEL_ROUTING_PLUGINS.includes(item.slug);
 ---
 <Base lang={lang} path={path} title={text.title} description={text.summary}>
   <article class="wrap detail" data-kind={item.type}>
@@ -71,18 +73,36 @@ const isTool = item.type === 'tool' && Boolean(TOOLS[item.slug]);
           <section>
             <h2>{t.contains}: {group.entries.length} {kindLabel(lang, group.kind, group.entries.length)}</h2>
             <ul class="links">
-              {group.entries.map((child) => (
-                <li>
-                  <a href={itemUrl(lang, child)} data-kind={child.type}>
-                    <Glyph kind={child.type} />
-                    <span class="links__title">{itemText(lang, child.id).title}</span>
-                    <span class="links__summary">{itemText(lang, child.id).summary}</span>
-                  </a>
-                </li>
-              ))}
+              {group.entries.map((child) => {
+                const agentModels = child.type === 'agent' ? formatAgentModels(child) : '';
+                return (
+                  <li>
+                    <a href={itemUrl(lang, child)} data-kind={child.type}>
+                      <Glyph kind={child.type} />
+                      <span class="links__main">
+                        <span class="links__title">{itemText(lang, child.id).title}</span>
+                        {child.type === 'agent' && (child.color || agentModels) && (
+                          <span class="links__meta">
+                            {child.color && (
+                              <span class="agent-color" data-agent-color={child.color}>
+                                <span class="agent-color__dot" aria-hidden="true"></span>
+                                {agentColorLabel(lang, child.color)}
+                              </span>
+                            )}
+                            {agentModels && <span class="links__models">{agentModels}</span>}
+                          </span>
+                        )}
+                      </span>
+                      <span class="links__summary">{itemText(lang, child.id).summary}</span>
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}
+
+        {showModelRouting && <ModelRouting lang={lang} embedded />}
 
         {item.description && (
           <section class="original">
@@ -192,12 +212,15 @@ const isTool = item.type === 'tool' && Boolean(TOOLS[item.slug]);
 
   .links { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
   .links a {
-    display: grid; grid-template-columns: 14px minmax(0, 13rem) minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
+    display: grid; grid-template-columns: 14px minmax(0, 15rem) minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
     padding: 14px 0; border-bottom: 1px solid var(--line); text-decoration: none;
   }
   .links a :global(.glyph) { transform: translateY(2px); }
+  .links__main { display: grid; gap: 6px; min-width: 0; }
   .links__title { font-weight: 600; color: var(--ink-strong); }
-  .links__summary { color: var(--muted); font-size: 0.9375rem; }
+  .links__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+  .links__models { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+  .links__summary { color: var(--muted); font-size: 0.9375rem; min-width: 0; overflow-wrap: anywhere; }
   .links a:hover .links__title { color: var(--kind); }
 
   .detail__side { display: grid; gap: 28px; align-content: start; position: sticky; top: 88px; min-width: 0; }

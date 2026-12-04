@@ -54,6 +54,8 @@ Run these from a clone of the repository. Antigravity has no plugin dependencies
 | Shared specialists | Plugin `dependencies` | Bundled copies |
 | E2E browser | Playwright MCP + evidence hook in `senior-dev` | Defined by the agent instructions |
 | Stop gates | Cached: run only when code changed, block at most 3 times per turn | Per-plugin hook scripts |
+| Agent colors | Role-based `color:` badges (8 colors) | Not used |
+| Dynamic model routing | `Agent(..., model="opus"\|"sonnet"\|"haiku")` (rolling aliases) | `invoke_subagent(..., Model="inherit"\|"pro"\|"flash"\|"flash_lite")` (abstract tiers) |
 
 Tool names never cross hosts: a test fails if Antigravity tool names appear under `claude/`.
 

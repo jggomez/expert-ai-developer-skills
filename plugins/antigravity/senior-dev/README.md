@@ -61,6 +61,8 @@ Ask the compliance-verifier agent for a release-readiness verdict on this branch
 | `e2e-blackbox-tester` | Browser journeys with `.png` evidence in `docs/<feature-name>/evidence/`, proven by `skills/blackbox-tester/scripts/check_evidence.py` |
 | `compliance-verifier` | Static analysis, security and NFR audit; issues `APPROVED` |
 
+**Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `invoke_subagent(..., Model="inherit"|"pro"|"flash"|"flash_lite")` — `inherit` tracks your active flagship model for architecture, code, and reviews; `flash` handles bounded low-risk slices and checklist/QA work; `flash_lite` handles memory and docs bookkeeping. Any subagent on a lighter tier auto-escalates to `inherit` on retry `>= 2`.
+
 Reviewers return their verdict in the final message (50 lines or fewer); they do not write report files.
 
 ### Rules

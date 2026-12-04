@@ -49,9 +49,9 @@ python3 skills/bigquery-query-optimization/scripts/lint_sql_query.py path/to/sql
 
 ### Agents
 
-| Agent | Role | Model |
-| :--- | :--- | :--- |
-| `sql-query-optimizer` | Scans `.sql` files and embedded SQL, identifies the dialect, reads plans, and rewrites queries as Original / Optimized / Reasoning | `inherit` |
+| Agent | Role | Model | Color |
+| :--- | :--- | :--- | :--- |
+| `sql-query-optimizer` | Scans `.sql` files and embedded SQL, identifies the dialect, reads plans, and rewrites queries as Original / Optimized / Reasoning | `inherit` | `blue` |
 
 ### Hooks
 

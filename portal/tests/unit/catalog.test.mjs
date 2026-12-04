@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildCatalog, readFrontmatter } from '../../scripts/build-catalog.mjs';
@@ -111,5 +111,32 @@ describe('buildCatalog on a minimal fixture', () => {
       color: 'cyan',
       hosts: ['antigravity', 'claude'],
     });
+  });
+});
+
+describe('Firebase Hosting cache headers', () => {
+  const firebaseConfig = JSON.parse(readFileSync(resolve(REPO, 'portal', 'firebase.json'), 'utf8'));
+  const rules = firebaseConfig.hosting.headers;
+  const headerOf = (rule, key) => rule?.headers?.find((h) => h.key === key)?.value;
+
+  it('applies a short max-age=60 Cache-Control and security headers on ** for clean URLs', () => {
+    const fallbackIndex = rules.findIndex((r) => r.source === '**');
+    expect(fallbackIndex).toBeGreaterThanOrEqual(0);
+    const fallback = rules[fallbackIndex];
+    expect(headerOf(fallback, 'Cache-Control')).toBe('public, max-age=60, must-revalidate');
+    expect(headerOf(fallback, 'X-Content-Type-Options')).toBe('nosniff');
+    expect(headerOf(fallback, 'Referrer-Policy')).toBe('strict-origin-when-cross-origin');
+    expect(headerOf(fallback, 'X-Frame-Options')).toBe('DENY');
+    expect(rules.some((r) => r.source === '**/*.html')).toBe(false);
+  });
+
+  it('overrides Cache-Control with immutable for /_astro/** and 1-day cache for /media/**', () => {
+    const fallbackIndex = rules.findIndex((r) => r.source === '**');
+    const astroIndex = rules.findIndex((r) => r.source === '/_astro/**');
+    const mediaIndex = rules.findIndex((r) => r.source === '/media/**');
+    expect(astroIndex).toBeGreaterThan(fallbackIndex);
+    expect(mediaIndex).toBeGreaterThan(fallbackIndex);
+    expect(headerOf(rules[astroIndex], 'Cache-Control')).toBe('public, max-age=31536000, immutable');
+    expect(headerOf(rules[mediaIndex], 'Cache-Control')).toBe('public, max-age=86400');
   });
 });

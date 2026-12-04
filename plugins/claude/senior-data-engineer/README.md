@@ -44,9 +44,9 @@ Audit the partitioning and clustering of the analytics dataset and estimate the 
 
 ### Agents
 
-| Agent | Role | Model |
-| :--- | :--- | :--- |
-| `senior-data-engineer` | Designs, builds and audits GCP pipelines: Medallion layers, Datastream CDC, SCD Type 1/2, Composer/Airflow DAGs, BigQuery cost and performance | `inherit` |
+| Agent | Role | Model | Color |
+| :--- | :--- | :--- | :--- |
+| `senior-data-engineer` | Designs, builds and audits GCP pipelines: Medallion layers, Datastream CDC, SCD Type 1/2, Composer/Airflow DAGs, BigQuery cost and performance | `inherit` | `blue` |
 
 ### Hooks
 

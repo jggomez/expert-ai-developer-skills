@@ -59,7 +59,7 @@ Use the context-keeper agent to archive a full session snapshot and roll up deci
 
 | Agent | Role | Model |
 | :--- | :--- | :--- |
-| `context-keeper` | Maintains `context/memory/` and the session archive in its own context window, so the main agent spends no tokens on bookkeeping. Subagent only (`mainAgent: false`), `commandExecutionPolicy: auto`. | `flash` |
+| `context-keeper` | Maintains `context/memory/` and the session archive in its own context window, so the main agent spends no tokens on bookkeeping. Subagent only (`mainAgent: false`), `commandExecutionPolicy: auto`. | `flash_lite` |
 
 ### Rules
 

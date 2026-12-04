@@ -58,13 +58,15 @@ Example prompts:
 
 ### Agents
 
-| Agent | Role | Model |
-| :--- | :--- | :--- |
-| `flutter-feature-orchestrator` | Sizes the request, writes `docs/<feature-name>/PLAN.md`, sequences official skills and delegates to subagents | `inherit` |
-| `flutter-architect` | State management choice, module boundaries, MADR ADRs | `inherit` |
-| `flutter-implementer` | Flutter/Dart changes with TDD and `DESIGN.md` token fidelity | `inherit` |
-| `flutter-reviewer` | Rebuild scope, `const`, keys, dispose/leaks, async `BuildContext`, ADR conformance | `inherit` |
-| `flutter-release-engineer` | Flavors, `--dart-define-from-file`, signing, build matrix, versioning, Shorebird OTA, upgrades | `sonnet` |
+| Agent | Role | Model | Color |
+| :--- | :--- | :--- | :--- |
+| `flutter-feature-orchestrator` | Sizes the request, writes `docs/<feature-name>/PLAN.md`, sequences official skills and delegates to subagents | `inherit` | `purple` |
+| `flutter-architect` | State management choice, module boundaries, MADR ADRs | `inherit` | `blue` |
+| `flutter-implementer` | Flutter/Dart changes with TDD and `DESIGN.md` token fidelity | `inherit` | `green` |
+| `flutter-reviewer` | Rebuild scope, `const`, keys, dispose/leaks, async `BuildContext`, ADR conformance | `inherit` | `orange` |
+| `flutter-release-engineer` | Flavors, `--dart-define-from-file`, signing, build matrix, versioning, Shorebird OTA, upgrades | `sonnet` | `orange` |
+
+**Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `Agent(..., model=...)` using rolling family aliases — `inherit` / `opus` (Deep) for architecture, code, and deep reviews; `sonnet` (Balanced) for specs, checklists, release prep, and QA; `haiku` (Light) for memory sync and bounded housekeeping. Any subagent on a cheaper tier auto-escalates to `inherit` / `opus` on retry `>= 2`.
 
 The orchestrator also dispatches `senior-dev` specialists by their namespaced type, for example `senior-dev:product-analyst`, `senior-dev:qa-tester` and `senior-dev:critic`.
 The full list is in the *Claude Code Runtime Notes* of [`agents/flutter-feature-orchestrator.md`](agents/flutter-feature-orchestrator.md).

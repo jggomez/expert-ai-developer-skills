@@ -53,6 +53,8 @@ The gates apply once the plugin is installed. Try "commit this directly to main"
 | `challenger` | Bundled specialist: stress, fuzzing and failure-path probes |
 | `e2e-blackbox-tester` | Bundled specialist: Playwright browser verification of a live web UI |
 
+**Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `invoke_subagent(..., Model="inherit"|"pro"|"flash"|"flash_lite")` — `inherit` tracks your active flagship model for architecture, code, and reviews; `flash` handles bounded low-risk slices and checklist/QA work; `flash_lite` handles memory and docs bookkeeping. Any subagent on a lighter tier auto-escalates to `inherit` on retry `>= 2`.
+
 The nine specialists are synced copies of the `senior-dev` agents (`scripts/sync_agents.py`). Edit them in [`../senior-dev/agents/`](../senior-dev/agents/), not here.
 
 ## Bundled Skills
