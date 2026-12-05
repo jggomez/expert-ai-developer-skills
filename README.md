@@ -20,7 +20,7 @@ Senior AI Dev Kit ships the same engineering workflow for two hosts, **Claude Co
 | **Skills** | Expert instructions in the open Agent Skills format | 40 | [Skills](#skills) |
 | **Standalone tools** | A pull request reviewer and a cost meter that need no plugin | 2 | [Standalone tools](#standalone-tools) |
 | **Rules** | Short, strict rules that agents must follow | 11 | [rules/](rules/README.md) |
-| **Workflows** | Step-by-step playbooks, such as `/spec`, `/plan`, `/review` and `/ship` | 16 | [workflows/](workflows/README.md) |
+| **Workflows** | Step-by-step playbooks, such as `/spec`, `/plan`, `/review`, `/pr-fix` and `/ship` | 17 | [workflows/](workflows/README.md) |
 | **Sidecars** | Background and scheduled tasks for Antigravity | 3 | [sidecars/](sidecars/README.md) |
 
 ## Contents
@@ -42,11 +42,14 @@ Senior AI Dev Kit ships the same engineering workflow for two hosts, **Claude Co
 
 ## Features
 
-- **Risk-based workflow.** Tasks are triaged into three tiers: small fixes skip discovery and review committees; risky changes get full discovery, user sign-off and adversarial review. Every new request is triaged again on its own.
+- **Risk-based workflow & Tier 3 Plan Audit.** Tasks are triaged into three tiers: small fixes skip discovery and review committees; risky changes get full discovery, a read-only `critic` plan audit before user sign-off, and adversarial review. Every new request is triaged again on its own.
 - **Incremental testing.** The QA matrix grows with each change, only affected tests run, and the full suite runs at most once per change.
 - **Specialist subagents.** Orchestrators delegate to product analyst, UI/UX designer, architect, implementer, QA tester, critic, challenger, E2E black-box tester and compliance verifier.
 - **Dynamic model routing & visual agent colors.** Orchestrators pick rolling model tiers per task slice (`Quality > Savings`, auto-escalating on retries) with no hardcoded model IDs, and Claude Code subagents ship with role-based terminal badge colors.
-- **Enforced guardrails.** Hooks block code edits without a `PLAN.md`, block commits to protected branches, and run the test suite before a turn can end.
+- **Self-fixing hooks & guardrails.** Hooks block code edits without a `PLAN.md`, block commits to protected branches, and run the test suite before a turn can end—with denials that explain *what failed*, *why*, and the exact `Fix:`.
+- **Diff-Truth & scope checks.** `check_scope.py` compares the real git diff against `PLAN.md` and handoffs; Completion Proof records `Scope`, `Decisions`, and explicit lifecycle states (`verified-local`, `committed`, `pr-draft`, `merged`, `deployed`).
+- **Safe Draft PRs & `/pr-fix`.** `open_draft_pr.py` enforces short Draft PRs (`20–30` files with an automatic module Split Plan), `fetch_pr_comments.py` + `/pr-fix` treat PR comments as untrusted input against prompt injection, and hooks block `git push --force` and `gh pr merge` (humans always merge).
+- **Mistake-to-Check flywheel.** `context/memory/mistakes.md` logs recurring mistakes (`log_mistake.py`); at `Count >= 2` (Rule of 2) the pattern is promoted into an automated check or rule.
 - **Cost-aware sessions.** In Claude Code, a hook warns when a session's context passes 200k tokens (save context, start a new session), and an agent whose tests fail 3 times in a row is told to stop and report the blocker.
 - **Honest verification.** The E2E tester starts the app and uses it in a real browser, against the real backend. Hooks reject fake data, network stubs and any `PASSED` verdict without fresh proof. Flutter web is included; mobile-only apps are not run.
 - **Shared memory.** A `context/memory/` directory lets Claude Code and Antigravity sessions hand work to each other.
@@ -141,11 +144,11 @@ These work without installing any plugin.
 
 ### pr-reviewer
 
-[`pr-reviewer`](tools/pr-reviewer/README.md) is a GitHub Action that reviews pull requests for security, performance, scalability, design, best practices and cost. It only comments and never blocks a merge. It works with Gemini, a Claude Pro or Max plan, or an Anthropic API key. To install it, follow its [quick start](tools/pr-reviewer/README.md#quick-start).
+[`pr-reviewer`](tools/pr-reviewer/README.md) is a GitHub Action that reviews pull requests for security, performance, scalability, design, best practices and cost. It emits PR Health & Diff-Truth warnings (oversized PRs `>30` files / `>800` lines, sensitive areas omitted from the PR description, UI screenshot hints), native GitHub ```` ```suggestion ```` blocks for high-confidence fixes, generic `prevent_with` checks, and incremental `Since last review` tracking. It only comments and never blocks a merge, and works with Gemini, a Claude Pro or Max plan, or an Anthropic API key. To install it, follow its [quick start](tools/pr-reviewer/README.md#quick-start).
 
 ### agent-meter
 
-[`agent-meter`](tools/agent-meter/README.md) reports tokens, cost and latency per session, task and subagent, for both hosts. It is a CLI and an optional desktop app in English or Spanish:
+[`agent-meter`](tools/agent-meter/README.md) reports tokens, cost and latency per session, task and subagent for both hosts, along with deterministic `rework_rate` and `model_routing_roi` insights, `agent-meter readiness` (`pair` / `supervised` / `delegate`), and enriched before/after `Changes` comparisons. It ships as a CLI and an optional desktop app in English or Spanish:
 
 ```bash
 uv tool install --python 3.12 "git+https://github.com/jggomez/expert-ai-developer-skills#subdirectory=tools/agent-meter"

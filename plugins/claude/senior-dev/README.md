@@ -59,11 +59,11 @@ Ask the senior-dev:compliance-verifier agent for a release-readiness verdict on 
 | `ui-ux-designer` | Maintains `DESIGN.md` and feature UI deltas; WCAG AA | `sonnet` | `cyan` |
 | `architect-engineer` | Module boundaries, API/DB contracts, MADR records | `inherit` | `blue` |
 | `code-implementer` | Writes production code with Red-Green-Refactor TDD | `inherit` | `green` |
-| `qa-tester` | Runs the affected tests, the full suite once per change; extends `test-matrix.md` | `sonnet` | `yellow` |
-| `critic` | Independent review: complexity, DRY, SOLID, maintainability | `inherit` | `orange` |
+| `qa-tester` | Runs affected tests, full suite once per change; extends `test-matrix.md` and emits Completion Proof (`Scope`, `Decisions`, Diff-Truth) | `sonnet` | `yellow` |
+| `critic` | Independent review (complexity, DRY, SOLID) and Tier 3 Pre-Build Plan Audit (read-only before approval) | `inherit` | `orange` |
 | `challenger` | Stress tests, fuzzing, boundary and concurrency probes | `inherit` | `red` |
 | `e2e-blackbox-tester` | Browser journeys via Playwright MCP with screenshot evidence | `sonnet` | `yellow` |
-| `compliance-verifier` | Static analysis, security and NFR audit; final verdict | `sonnet` | `red` |
+| `compliance-verifier` | Static analysis, `check_scope.py` Diff-Truth audit, security and NFR verdict | `sonnet` | `red` |
 
 **Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `Agent(..., model=...)` using rolling family aliases — `inherit` / `opus` (Deep) for architecture, code, and deep reviews; `sonnet` (Balanced) for specs, checklists, and QA; `haiku` (Light) for memory sync and bounded housekeeping. Any subagent on a cheaper tier auto-escalates to `inherit` / `opus` on retry `>= 2`.
 
@@ -79,13 +79,13 @@ Ask the senior-dev:compliance-verifier agent for a release-readiness verdict on 
 | **`code-implementer`** | TDD and clean-code implementation |
 | **`code-smells-expert`** | Code smell and technical debt diagnosis |
 | **`refactoring-code-expert`** | Behavior-preserving refactoring |
-| **`qa-tester`** | Test suites and QA test matrix with exit-code proof |
-| **`compliance-verifier`** | NFR, static analysis, coverage and security checks |
-| **`code-critic`** | Independent code review |
+| **`qa-tester`** | Test suites, QA test matrix, and Completion Proof (`Scope`, `Decisions`, exit-code proof) |
+| **`compliance-verifier`** | NFR, `check_scope.py` (advisory default, `--strict`), static analysis, coverage and security checks |
+| **`code-critic`** | Independent code review and Tier 3 Pre-Build Plan Audit |
 | **`adversarial-challenger`** | Fuzzing, worst-case inputs, failure-path probes |
 | **`blackbox-tester`** | Browser verification with 4-viewport screenshot evidence |
-| **`context-capture`** | Writes milestone memory to `context/memory/` |
-| **`context-restore`** | Restores `context/memory/MEMORY.md` at session start |
+| **`context-capture`** | Writes milestone memory and `mistakes.md` (`log_mistake.py`, Rule of 2) to `context/memory/` |
+| **`context-restore`** | Restores `context/memory/MEMORY.md` and `mistakes.md` at session start |
 
 Each agent preloads only its core skills; others load on demand through the `Skill` tool.
 
@@ -100,7 +100,7 @@ Each agent preloads only its core skills; others load on demand through the `Ski
 | `PostToolUse`, `PostToolUseFailure` (`Bash`) | `hooks/red-test-brake.js` | Never blocks. Counts failing test commands (`pytest`, `flutter test`, `npm test`, `go test` and more) in a row per agent; from the third it tells the agent to stop, report the failing test and what blocks it. A passing run resets the count. Reads the real exit code behind the `echo "exit=$code"` logging wrapper. Implementers get a test budget (a reminder to hand back from the 7th run) and a note when they run the whole suite. A passing whole-suite run is recorded so the `Stop` gate does not repeat it on the same files. |
 | `SubagentStop` | `hooks/e2e-evidence-gate.js` | Rejects an `e2e-blackbox-tester` `PASSED`/`REJECTED` verdict unless its transcript shows a successful navigate + screenshot (or a `playwright` run) and real PNG files exist. `BLOCKED`/`SKIPPED` always pass. |
 
-Stop-gate caching, retry limits and cross-plugin de-duplication live in `hooks/shared/gate-utils.js`. Gate ids are shared with `python-backend` and `senior-dev-flutter`, so a suite runs once per code state.
+Stop-gate caching, retry limits and cross-plugin de-duplication live in `hooks/shared/gate-utils.js`. Gate ids are shared with `python-backend` and `senior-dev-flutter`, so a suite runs once per code state. Hook denials use self-fixing messages (*what failed*, *why*, and the exact `Fix:`).
 
 ### MCP servers
 
@@ -124,7 +124,9 @@ flowchart LR
 
 The orchestrator classifies each task as Tier 1 (fast-track), Tier 2 (standard) or Tier 3 (mission-critical) and invokes only the specialists the task needs.
 Each new message is a new change (`C-02`, `C-03`…) with its own triage, so product, design and architecture are reconsidered every time.
+Under **Evidence-vs-Ask** (with an 80/20 clarification cap), agents decide from code/spec evidence and record choices under `Decisions` instead of over-asking; Tier 3 also runs a read-only `critic` **Pre-Build Plan Audit** before user sign-off.
 Parallel workers run in one message, at most 3 at a time, on disjoint files; shared files change first in one committed step. Worktree isolation (`isolation: "worktree"`) is a last resort and needs `"worktree": {"baseRef": "head"}` in `.claude/settings.json`, because Claude Code otherwise branches worktrees from the default branch.
+Verification checks **Diff-Truth** with `check_scope.py` (advisory by default; `--strict` fails on out-of-scope edits) and closes with a Completion Proof (`Scope`, `Decisions`, test exit codes); `context-capture` logs recurring mistakes in `context/memory/mistakes.md` (`log_mistake.py`, Rule of 2).
 Well-specified work stays light: scale alone never makes a task Tier 3, the orchestrator never adds unrequested features, and a multi-phase request runs discovery, review and E2E once for the whole request, with one commit per phase.
 The full state machine is documented in [AGENTS.md](../../../AGENTS.md) and the [root README](../../../README.md).
 

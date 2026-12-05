@@ -78,8 +78,8 @@ The six specialists are synced copies of the `senior-dev` agents (`scripts/sync_
 | **`flutter-performance-profiling`** | Diagnose jank and slow startup with DevTools, profile mode and startup tracing |
 | **`flutter-release-engineering`** | Flavors, environment config, signing, build matrix, versioning, store metadata |
 | **`flutter-upgrade-migration`** | SDK upgrades, major dependency bumps and deprecation sweeps |
-| **`context-capture`** | Write cross-session memory to `context/memory/` at the end of a milestone |
-| **`context-restore`** | Read `context/memory/MEMORY.md` at session start |
+| **`context-capture`** | Write cross-session memory and `mistakes.md` (`log_mistake.py`, Rule of 2) to `context/memory/` at the end of a milestone |
+| **`context-restore`** | Read `context/memory/MEMORY.md` and `mistakes.md` at session start |
 | **`loop-engineering`** | Tier routing, parallel isolation (disjoint files or git worktree) and bounded fix loops |
 | **`product-analyst`** | Used by the bundled `product-analyst` agent |
 | **`ui-ux-designer`** | Used by the bundled `ui-ux-designer` agent |
@@ -115,11 +115,11 @@ Registered in the `senior-dev-flutter-gates` group of `hooks.json`.
 
 ## How it works
 
-1. The orchestrator restores `context/memory/MEMORY.md` and writes a short `docs/<feature-name>/PLAN.md` with a tier (1 fast-track, 2 standard, 3 mission-critical).
-2. Tier 2 and 3 run only the discovery specialists the plan justifies, then pause for your approval. Each new message is triaged again as a new change.
+1. The orchestrator restores `context/memory/MEMORY.md` (and `mistakes.md`) and writes a short `docs/<feature-name>/PLAN.md` with a tier (1 fast-track, 2 standard, 3 mission-critical).
+2. Tier 2 and 3 run only the discovery specialists the plan justifies, then pause for your approval. Under Evidence-vs-Ask, agents decide from code/spec evidence and record choices under `Decisions` instead of over-asking; each new message is triaged again as a new change.
 3. Shared files (`pubspec.yaml`, router, DI, generated code) change first in one committed step; then up to 3 `flutter-implementer` tracks run in parallel on disjoint files, without git writes or `build_runner`. Worktrees are a last resort.
-4. `flutter-reviewer`, `qa-tester` and, when needed, `flutter-release-engineer` and adversarial reviewers verify the work. Only affected tests run; the full suite runs once per change.
-5. The milestone is saved to `context/memory/`.
+4. `flutter-reviewer`, `qa-tester` and, when needed, `flutter-release-engineer` and adversarial reviewers verify the work—checking Diff-Truth (`check_scope.py`) and emitting Completion Proof (`Scope`, `Decisions`). Only affected tests run; the full suite runs once per change.
+5. The milestone is saved to `context/memory/`, logging recurring mistakes in `mistakes.md` via `log_mistake.py` (Rule of 2).
 
 The full lifecycle is described in the root [README](../../../README.md) and [AGENTS.md](../../../AGENTS.md).
 
