@@ -159,7 +159,7 @@ export const KIND_BLURBS = {
     skill: 'Instrucciones expertas en el formato abierto Agent Skills.',
     hook: 'Controles que corren solos y no dependen de que el modelo se acuerde.',
     rule: 'Reglas cortas y estrictas que todo agente sigue.',
-    workflow: 'Guiones paso a paso como /spec, /plan, /review y /ship.',
+    workflow: 'Guiones paso a paso como /spec, /plan, /review, /pr-fix y /ship.',
     sidecar: 'Tareas en segundo plano o programadas para Antigravity.',
     tool: 'Herramientas independientes que no necesitan plugin.',
   },
@@ -169,7 +169,7 @@ export const KIND_BLURBS = {
     skill: 'Expert instructions in the open Agent Skills format.',
     hook: 'Checks that run on their own instead of relying on the model to remember.',
     rule: 'Short, strict rules every agent follows.',
-    workflow: 'Step-by-step playbooks such as /spec, /plan, /review and /ship.',
+    workflow: 'Step-by-step playbooks such as /spec, /plan, /review, /pr-fix and /ship.',
     sidecar: 'Background and scheduled tasks for Antigravity.',
     tool: 'Standalone tools that need no plugin.',
   },
@@ -306,8 +306,8 @@ export const PIPELINE = [
     key: 'verify',
     name: { es: 'Verificar', en: 'Verify' },
     text: {
-      es: 'QA corre las pruebas y exige exit code 0. En cambios de riesgo se suman crítico, retador y pruebas en navegador con capturas reales.',
-      en: 'QA runs the tests and requires exit code 0. Risky changes add the critic, the challenger and browser tests with real screenshots.',
+      es: 'QA corre las pruebas con exit code 0 y cumplimiento verifica Diff-Truth y alcance. En cambios de riesgo se suman crítico, retador y pruebas en navegador con capturas reales.',
+      en: 'QA runs the tests for exit code 0 and compliance runs Diff-Truth and scope checks. Risky changes add the critic, the challenger and browser tests with real screenshots.',
     },
     ids: ['agent/qa-tester', 'agent/compliance-verifier', 'agent/critic', 'agent/challenger', 'agent/e2e-blackbox-tester', 'agent/flutter-reviewer', 'hook/e2e-evidence-gate', 'hook/universal-quality-gate', 'workflow/review-workflow'],
   },
@@ -315,10 +315,10 @@ export const PIPELINE = [
     key: 'ship',
     name: { es: 'Entregar', en: 'Ship' },
     text: {
-      es: 'Marca el plan como completo, guarda lo aprendido en la memoria compartida y hace un commit convencional en su propia rama.',
-      en: 'Marks the plan complete, saves what was learned to the shared memory and makes a conventional commit on its own branch.',
+      es: 'Marca el plan como completo, actualiza la memoria compartida y el registro de errores, abre un Draft PR corto (20–30 archivos) en su rama y resuelve feedback con /pr-fix.',
+      en: 'Marks the plan complete, updates shared memory and the Mistake Ledger, opens a short Draft PR (20–30 files) on its own branch and resolves feedback with /pr-fix.',
     },
-    ids: ['skill/context-capture', 'agent/context-keeper', 'hook/gitflow-branch-gate', 'hook/stop-flush', 'workflow/commit-workflow', 'skill/pull-request-expert', 'workflow/ship-workflow'],
+    ids: ['skill/context-capture', 'agent/context-keeper', 'hook/gitflow-branch-gate', 'hook/stop-flush', 'workflow/commit-workflow', 'skill/pull-request-expert', 'workflow/pr-fix-workflow', 'workflow/ship-workflow'],
   },
 ];
 
@@ -369,14 +369,14 @@ const TREE = `${REPO_URL}/blob/main`;
 export const TOOLS = {
   'agent-meter': {
     tagline: {
-      es: 'Cuánto cuestan tus agentes y cuánto tardan, por proyecto, tarea y subagente.',
-      en: 'What your agents cost and how long they take, per project, task and subagent.',
+      es: 'Costo, latencia, retrabajo y nivel de delegación (readiness) de tus agentes, por proyecto, tarea y subagente.',
+      en: 'Cost, latency, rework rate and delegation readiness for your agents, per project, task and subagent.',
     },
     screens: [
       { id: 'app-live', name: { es: 'En vivo', en: 'Live' }, caption: { es: 'Gasto de hoy y del mes, previsión, presupuestos y sesiones activas.', en: 'Spend today and this month, forecast, budgets and active sessions.' } },
       { id: 'app-history', name: { es: 'Historial', en: 'History' }, caption: { es: 'Costo y tiempo por día, proyecto y modelo.', en: 'Cost and time per day, project and model.' } },
-      { id: 'app-insights', name: { es: 'Insights', en: 'Insights' }, caption: { es: 'Qué está encareciendo tus tareas y qué cambiar.', en: 'What is making your tasks expensive and what to change.' } },
-      { id: 'app-changes', name: { es: 'Cambios', en: 'Changes' }, caption: { es: 'Ajustes que propone, que tú confirmas y puedes deshacer.', en: 'Setting changes it suggests, which you confirm and can undo.' } },
+      { id: 'app-insights', name: { es: 'Insights', en: 'Insights' }, caption: { es: 'Qué encarece tus tareas, tasa de retrabajo (rework_rate), ROI del enrutamiento de modelos y nivel de readiness (pair / supervised / delegate).', en: 'What drives task cost, rework_rate, model_routing_roi and delegation readiness (pair / supervised / delegate).' } },
+      { id: 'app-changes', name: { es: 'Cambios', en: 'Changes' }, caption: { es: 'Ajustes de presupuesto y enrutamiento de modelos que propone según tus métricas, con confirmación y deshacer.', en: 'Budget and model-routing changes suggested from your rework and readiness metrics, with confirm and undo.' } },
       { id: 'app-projects', name: { es: 'Proyectos', en: 'Projects' }, caption: { es: 'Cada proyecto con su costo, sesiones y presupuesto.', en: 'Each project with its cost, sessions and budget.' } },
       { id: 'app-settings', name: { es: 'Ajustes', en: 'Settings' }, caption: { es: 'Idioma, presupuestos, hosts y modo local o en la nube.', en: 'Language, budgets, hosts and local or cloud mode.' } },
     ],
@@ -400,13 +400,13 @@ export const TOOLS = {
   },
   'pr-reviewer': {
     tagline: {
-      es: 'Un revisor con IA en cada pull request, que comenta y propone el arreglo sin bloquear el merge.',
-      en: 'An AI reviewer on every pull request that comments and proposes the fix without blocking the merge.',
+      es: 'Revisor con IA en cada pull request: PR Health, Diff-Truth, sugerencias nativas de GitHub y seguimiento incremental sin bloquear el merge.',
+      en: 'An AI reviewer on every pull request with PR Health, Diff-Truth, native GitHub suggestions and incremental tracking—without blocking the merge.',
     },
     screens: [
       { id: 'summary-change-map', name: { es: 'Mapa de cambios', en: 'Change map' }, caption: { es: 'Un resumen técnico del cambio y un diagrama de las áreas tocadas, coloreadas por su hallazgo más grave.', en: 'A technical summary of the change and a diagram of the areas it touches, colored by their worst finding.' } },
-      { id: 'inline-comment-sql-injection', name: { es: 'Comentario en línea', en: 'Inline comment' }, caption: { es: 'Encuentra una inyección SQL y propone el código corregido en la misma línea.', en: 'Finds a SQL injection and proposes the fixed code on that line.' } },
-      { id: 'summary-comment', name: { es: 'Resumen', en: 'Summary' }, caption: { es: 'Un resumen del pull request con los hallazgos ordenados por gravedad.', en: 'A pull request summary with findings sorted by severity.' } },
+      { id: 'inline-comment-sql-injection', name: { es: 'Comentario en línea', en: 'Inline comment' }, caption: { es: 'Encuentra una inyección SQL, publica un bloque suggestion nativo de GitHub listo para aplicar y sugiere el control prevent_with.', en: 'Finds a SQL injection, posts a one-click native GitHub suggestion block on that line and recommends a prevent_with check.' } },
+      { id: 'summary-comment', name: { es: 'Resumen', en: 'Summary' }, caption: { es: 'Resumen del PR con PR Health, Diff-Truth, hallazgos por gravedad y seguimiento incremental en cada /review.', en: 'Pull request summary with PR Health, Diff-Truth verification, findings by severity and incremental /review tracking.' } },
       { id: 'inline-comment-command-injection', name: { es: 'Inyección de comandos', en: 'Command injection' }, caption: { es: 'Detecta comandos de shell armados con datos no confiables.', en: 'Flags shell commands built from untrusted input.' } },
     ],
     downloads: [],
