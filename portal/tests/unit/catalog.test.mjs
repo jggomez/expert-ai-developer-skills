@@ -11,7 +11,7 @@ describe('buildCatalog on the real repository', () => {
 
   it('finds every kind the kit ships', () => {
     // Arrange / Act done above. Assert:
-    expect(catalog.counts).toMatchObject({ plugin: 10, skill: 40, agent: 19, rule: 11, workflow: 16, sidecar: 3, tool: 2 });
+    expect(catalog.counts).toMatchObject({ plugin: 10, skill: 40, agent: 19, rule: 11, workflow: 17, sidecar: 3, tool: 2 });
     expect(catalog.counts.hook).toBeGreaterThan(0);
   });
 

@@ -60,7 +60,10 @@ summary comment says why.
 
 These screenshots come from a real review of a test pull request, run with Gemini.
 
-Each finding is an inline comment on the changed line, with its severity, an explanation and a proposed fix:
+Each finding is an inline comment on the changed line, with its severity, an explanation and a proposed fix.
+High-confidence fixes include a native GitHub ```` ```suggestion ```` block you can apply in one click (skipped
+if unsafe), and critical or high-severity findings can include a short **Prevent with** hint for catching the
+same class of issue earlier:
 
 ![Inline comment reporting a SQL injection, with a parameterized query as the proposed fix](docs/images/inline-comment-sql-injection.png)
 
@@ -77,6 +80,11 @@ show which part calls which, and color marks the most severe finding in that are
 ![Summary comment with a What changed section: a short overview and a change map of the web, api and services areas, colored by their worst finding](docs/images/summary-change-map.png)
 
 Set `language` to write the summary in another language, or `summary: false` to skip it.
+
+When a pull request is large, touches sensitive areas (auth, security, billing, migrations or CI/infra) not
+mentioned in its title or description, or changes UI files without visual evidence in the description, the
+summary adds a non-blocking **PR health** section. On `/review` reruns, the summary also shows progress since
+the previous pass (resolved, still open and new findings).
 
 ## What it reviews
 
@@ -199,7 +207,7 @@ that rule is broken.
 
 ```text
 src/pr_reviewer/
-├── domain/        Rules with no I/O: diff parsing, file selection, findings, triggers, pricing
+├── domain/        Rules with no I/O: diff parsing, file selection, findings, PR health, triggers, pricing
 ├── application/   Use cases (prepare_diff, run_review, publish_review), ports, prompt, criteria
 ├── adapters/      Port implementations
 │   ├── git/          Reads diffs

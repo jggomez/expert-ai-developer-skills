@@ -10,10 +10,12 @@ from pr_reviewer.domain.findings import Selection
 from pr_reviewer.domain.models import (
     DiffBundle,
     Finding,
+    PullRequestMeta,
     ReviewReport,
     ReviewResult,
     ReviewUsage,
 )
+from pr_reviewer.domain.pr_health import IncrementalStatus, PrHealthReport
 
 DEFAULT_MAX_TOKENS = 200_000
 DEFAULT_BUDGET_USD = "1.00"
@@ -71,6 +73,8 @@ class ReviewOutcome:
     inline_posted: int = 0
     already_posted: int = 0
     inline_rejected: bool = False
+    pr_health: PrHealthReport | None = None
+    incremental: IncrementalStatus | None = None
 
 
 class PullRequestGateway(Protocol):
@@ -78,6 +82,10 @@ class PullRequestGateway(Protocol):
 
     def posted_fingerprints(self) -> set[str]:
         """Fingerprints of the findings already published on this pull request."""
+        ...
+
+    def pull_request_meta(self) -> PullRequestMeta | None:
+        """Title and description of the pull request, or None when unavailable."""
         ...
 
     def post_inline_review(self, commit: str, findings: list[Finding]) -> bool:

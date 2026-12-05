@@ -18,7 +18,7 @@ from agent_meter.setup import actuators
 
 ASSETS = files("agent_meter.app") / "assets"
 ALL_RULES = ("long_session", "stale_cache", "repeated_implementers", "expensive_agent", "outlier_tasks", "model_what_if",
-             "red_test_loop", "untested_implementers")
+             "red_test_loop", "untested_implementers", "rework_rate", "model_routing_roi")
 
 
 def insight_item(rule: str, evidence: dict[str, object]) -> dict[str, object]:
@@ -36,6 +36,9 @@ EVIDENCE: dict[str, dict[str, object]] = {
     "red_test_loop": {"runs": 72, "min_failures": 5, "failures": 1240, "cost_usd": "379.5",
                       "top_agent": "flutter-implementer"},
     "untested_implementers": {"runs": 134, "implementer_runs": 460, "cost_usd": "212.4"},
+    "rework_rate": {"rework_tasks": 4, "total_tasks": 10, "rework_rate_pct": "40",
+                    "cost_usd": "36.5", "total_cost_usd": "91.25"},
+    "model_routing_roi": {"runs": 6, "calls": 1240, "cost_usd": "42.8", "top_agent": "code-reviewer"},
 }
 
 
@@ -104,6 +107,16 @@ def test_singular_and_plural_read_correctly_in_spanish() -> None:
 
     assert item["title"].startswith("1 sesión superó ")
 
+    (rework,) = i18n.localize_insights(
+        {"note": "n", "insights": [insight_item("rework_rate", {**EVIDENCE["rework_rate"], "rework_tasks": 1})]}, "es"
+    )["insights"]
+    assert rework["title"].startswith("1 de 10 tareas (40 %) necesitó retrabajo")
+
+    (routing,) = i18n.localize_insights(
+        {"note": "n", "insights": [insight_item("model_routing_roi", {**EVIDENCE["model_routing_roi"], "runs": 1})]}, "es"
+    )["insights"]
+    assert routing["title"].startswith("1 ejecución de subagente de solo lectura (1.240 llamadas) usó ")
+
 
 @pytest.mark.parametrize(
     ("rule", "fragment"),
@@ -119,7 +132,7 @@ def test_insight_evidence_carries_what_the_templates_need() -> None:
     fields = re.compile(r"\{(\w+)\}")
     known = {"cost", "alternative", "average", "threshold", "baseline", "hours", "calls", "share", "ratio", "count",
              "tasks", "top", "agent", "source", "target", "sessions", "resumes", "repeats", "runs", "failures",
-             "total"}
+             "total", "rework_tasks", "total_tasks", "rate", "top_agent"}
 
     for texts in i18n.INSIGHT_TEXT.values():
         for template in texts:

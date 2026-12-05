@@ -1,0 +1,13 @@
+# Track B Handoff — GitHub Adapter, Markdown Rendering, Tests & Docs
+- **Status**: DONE
+- **Files**: `adapters/github/pull_request_gateway.py`, `adapters/github/markdown.py`, `tests/unit/adapters/test_markdown.py`, `tests/integration/test_github_publishing.py`, `README.md`, `README.es.md` (all under `tools/pr-reviewer/`).
+- **Gateway (`adapters/github/pull_request_gateway.py`)**: Added `pull_request_meta() -> PullRequestMeta | None` fetching `GET /repos/{repo}/pulls/{number}`, returning `None` on `GitHubError`.
+- **Markdown (`adapters/github/markdown.py`)**:
+  - Constants: `MAX_SUGGESTION_CHARS=500`, `MAX_SUGGESTION_LINES=5`, `MAX_PREVENT_CHARS=240`.
+  - `_render_suggestion`: emits native ```` ```suggestion ```` only when `confidence=="high"`, non-empty, no redacted secrets, no triple backticks, `<=500` chars, `<=5` lines, no `\x00`; preserves indentation via `strip("\r\n")`; falls back to `**Proposed fix**` with `_fence(...)` if `proposed_fix` is empty.
+  - `format_inline_comment`: appends sanitized `**Prevent with**: ...` when `finding.prevent_with.strip()`.
+  - `format_summary`: renders sanitized `### PR health` bullets when warnings exist (with `### Findings` heading when either `What changed` or `PR health` is shown) and `**Since last review**` when `outcome.incremental` is set and `report.status != "failed"`.
+- **Docs**: Updated `README.md` and `README.es.md` (100% standalone, no external tool references).
+- **Tests**: `(cd tools/pr-reviewer && uv run pytest tests/unit/adapters/test_markdown.py tests/integration/test_github_publishing.py tests/architecture/ -q)` -> exit 0 (78 passed).
+- **Static checks**: `ruff check` + `mypy` on changed files -> exit 0.
+- **Open issues**: None. Ready for QA full-suite run and compliance verification.

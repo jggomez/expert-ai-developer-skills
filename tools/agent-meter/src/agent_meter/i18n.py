@@ -281,6 +281,17 @@ INSIGHT_TEXT: Final[Mapping[str, tuple[str, str, str]]] = {
         "y considera sin terminar cualquier respuesta que no traiga ese comando y su código de salida.",
         "Sin estimación: esto mide riesgo, no desperdicio. Los cambios sin probar suelen volver como retrabajo.",
     ),
+    "rework_rate": (
+        "{rework_tasks} de {total_tasks} tareas ({rate} %) necesitaron retrabajo y costaron {cost}",
+        "Ajusta los criterios de aceptación y las verificaciones automáticas para que las tareas salgan bien al primer intento.",
+        "Sin estimación: esto muestra el costo de las tareas con reintentos o bucles de tests en rojo; "
+        "la parte evitable depende de la claridad de la tarea.",
+    ),
+    "model_routing_roi": (
+        "{runs} ejecuciones de subagentes de solo lectura ({calls} llamadas) usaron modelos de frontera y costaron {cost}",
+        "Enruta roles de solo lectura o revisión (empezando por {top_agent}) a un nivel más rápido y económico.",
+        "Sin estimación: compara el uso de niveles en ejecuciones de solo lectura; el ahorro real depende del modelo de reemplazo.",
+    ),
 }
 _SINGULAR_TITLES: Final[Mapping[str, tuple[str, str]]] = {
     "long_session": ("sessions", "1 sesión superó {threshold} llamadas y costó {cost}"),
@@ -290,14 +301,19 @@ _SINGULAR_TITLES: Final[Mapping[str, tuple[str, str]]] = {
     "red_test_loop": ("runs", "1 ejecución de un agente falló los tests {failures} veces o más y costó {cost}"),
     "untested_implementers": ("runs", "1 de {total} ejecuciones de implementadores cambió archivos sin ejecutar "
                                       "ningún test, por {cost}"),
+    "rework_rate": ("rework_tasks", "1 de {total_tasks} tareas ({rate} %) necesitó retrabajo y costó {cost}"),
+    "model_routing_roi": ("runs", "1 ejecución de subagente de solo lectura ({calls} llamadas) "
+                                  "usó modelos de frontera y costó {cost}"),
 }
 _OVERLAP_NOTE: Final = "Los ahorros son estimaciones y las reglas pueden solaparse, así que no los sumes."
 _MONEY_FIELDS: Final = (("cost", "cost_usd"), ("alternative", "alternative_usd"), ("average", "average_usd"))
 _COUNT_FIELDS: Final = (("sessions", "sessions"), ("threshold", "threshold_calls"), ("baseline", "baseline_calls"),
                         ("resumes", "resumes"), ("tasks", "tasks"), ("top", "top_tasks"), ("calls", "calls"),
-                        ("runs", "runs"), ("failures", "min_failures"), ("total", "implementer_runs"))
-_NUMBER_FIELDS: Final = (("hours", "idle_hours"), ("ratio", "ratio"), ("share", "share_pct"))
-_TEXT_FIELDS: Final = (("agent", "agent_type"), ("source", "source"), ("target", "target"))
+                        ("runs", "runs"), ("failures", "min_failures"), ("total", "implementer_runs"),
+                        ("rework_tasks", "rework_tasks"), ("total_tasks", "total_tasks"))
+_NUMBER_FIELDS: Final = (("hours", "idle_hours"), ("ratio", "ratio"), ("share", "share_pct"),
+                         ("rate", "rework_rate_pct"))
+_TEXT_FIELDS: Final = (("agent", "agent_type"), ("source", "source"), ("target", "target"), ("top_agent", "top_agent"))
 
 # Whole messages: short identifiers would be unsafe to replace inside longer text.
 _EXACT: Final[Mapping[str, str]] = {

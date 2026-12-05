@@ -17,16 +17,30 @@ from support.builders import HEAD, bundle, finding, report
 class FakeGitHub:
     """In-memory GitHub API for one pull request."""
 
-    def __init__(self, fail_review: int | None = None):
+    def __init__(
+        self,
+        fail_review: int | None = None,
+        *,
+        pr_title: str = "Fix bug",
+        pr_body: str = "Updates app logic",
+        fail_pr: int | None = None,
+    ):
         self.issue_comments: list[dict] = []
         self.review_comments: list[dict] = []
         self.reviews: list[dict] = []
         self.fail_review = fail_review
+        self.pr_title = pr_title
+        self.pr_body = pr_body
+        self.fail_pr = fail_pr
         self.posted_summaries = 0
         self.locked_comments: set[int] = set()
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         path, method = request.url.path, request.method
+        if path == "/repos/o/r/pulls/7" and method == "GET":
+            if self.fail_pr:
+                return httpx.Response(self.fail_pr, json={"message": "Forbidden or missing"})
+            return httpx.Response(200, json={"title": self.pr_title, "body": self.pr_body})
         if path == "/repos/o/r/issues/7/comments" and method == "GET":
             page = int(request.url.params.get("page", 1))
             return httpx.Response(200, json=self.issue_comments if page == 1 else [])
@@ -269,3 +283,56 @@ def test_fingerprints_written_by_people_do_not_suppress_findings():
 
     # Assert
     assert result.inline_posted == 1
+
+
+@pytest.mark.parametrize("status", [403, 404])
+def test_pull_request_metadata_failure_falls_back_gracefully(status: int):
+    # Arrange
+    fake = FakeGitHub(fail_pr=status)
+
+    # Act
+    result = run(fake, report())
+
+    # Assert
+    assert result.inline_posted == 1
+    assert len(fake.issue_comments) == 1
+    assert "### PR health" not in fake.issue_comments[0]["body"]
+
+
+def test_publish_renders_pr_health_suggestions_and_incremental_progress():
+    # Arrange
+    from pr_reviewer.domain.models import FileDiff
+
+    fake = FakeGitHub(pr_title="Small cleanup", pr_body="Tidy helper utilities")
+    diff = DiffBundle(
+        base="a" * 40,
+        head=HEAD,
+        files=[
+            FileDiff(path="auth/login.py", patch="+def login():\n+    pass\n", commentable_lines=[10]),
+            FileDiff(path="web/Button.tsx", patch="+export const Button = () => null;\n", commentable_lines=[1]),
+        ],
+    )
+    item = finding(
+        file="auth/login.py",
+        line=10,
+        suggested_code="    return verify_token(token)",
+        prevent_with="Add an auth integration test for invalid tokens.",
+    )
+
+    # Act: initial review with one finding, then /review rerun after fixing it
+    first = run(fake, report([item]), diff)
+    second = run(fake, report([]), diff)
+
+    # Assert
+    assert first.inline_posted == 1
+    inline_body = fake.reviews[0]["comments"][0]["body"]
+    assert "```suggestion\n    return verify_token(token)\n```" in inline_body
+    assert "**Prevent with**: Add an auth integration test for invalid tokens." in inline_body
+
+    assert second.inline_posted == 0
+    summary = fake.issue_comments[0]["body"]
+    assert "### PR health" in summary
+    assert "auth" in summary
+    assert "visual evidence" in summary
+    assert "**Since last review**: ✅ 1 resolved · ⚠️ 0 still open · 🆕 0 new" in summary
+    assert "✅ No problems found in the reviewed code." in summary

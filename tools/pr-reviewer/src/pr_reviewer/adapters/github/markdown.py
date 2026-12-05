@@ -19,6 +19,9 @@ MAX_COMMENT_CHARS = 65_000  # GitHub rejects comment bodies over 65,536 characte
 MAX_TITLE_CHARS = 200
 MAX_IMPACT_CHARS = 2_000
 MAX_FIX_CHARS = 4_000
+MAX_SUGGESTION_CHARS = 500
+MAX_SUGGESTION_LINES = 5
+MAX_PREVENT_CHARS = 240
 MAX_OMITTED_ROWS = 100
 CATEGORY_PATTERN = re.compile(r"· (\w+)\*\*:")
 FINGERPRINT_PATTERN = re.compile(r"<!-- pr-reviewer:finding=([0-9a-f]{16}) -->")
@@ -82,6 +85,30 @@ def _fence(code: str) -> str:
     return f"{fence}\n{code.strip()}\n{fence}"
 
 
+def _is_safe_suggestion(finding: Finding, raw: str) -> bool:
+    return (
+        finding.confidence == "high"
+        and bool(raw.strip())
+        and redact_secrets(raw) == raw
+        and "```" not in raw
+        and len(raw) <= MAX_SUGGESTION_CHARS
+        and len(raw.splitlines()) <= MAX_SUGGESTION_LINES
+        and "\x00" not in raw
+    )
+
+
+def _render_suggestion(finding: Finding) -> list[str]:
+    raw = finding.suggested_code.strip("\r\n")
+    if not raw.strip():
+        return []
+    if _is_safe_suggestion(finding, raw):
+        return ["", "```suggestion", raw, "```"]
+    if finding.proposed_fix.strip():
+        return []
+    fallback = _clip(redact_secrets(raw).strip(), MAX_FIX_CHARS)
+    return ["", "**Proposed fix**", "", _fence(fallback)] if fallback else []
+
+
 def format_inline_comment(finding: Finding) -> str:
     badge = _BADGE[finding.severity]
     body = [
@@ -92,6 +119,9 @@ def format_inline_comment(finding: Finding) -> str:
     fix = _clip(redact_secrets(finding.proposed_fix).strip(), MAX_FIX_CHARS)
     if fix:
         body += ["", "**Proposed fix**", "", _fence(fix)]
+    body += _render_suggestion(finding)
+    if finding.prevent_with.strip():
+        body += ["", f"**Prevent with**: {_one_line(finding.prevent_with, MAX_PREVENT_CHARS)}"]
     body += ["", f"<!-- pr-reviewer:finding={fingerprint(finding)} -->"]
     return "\n".join(body)
 
@@ -208,15 +238,28 @@ def _what_changed(outcome: ReviewOutcome) -> list[str]:
     return lines if len(lines) > 2 else []
 
 
+def _pr_health_section(outcome: ReviewOutcome) -> list[str]:
+    if outcome.pr_health is None or not outcome.pr_health.warnings:
+        return []
+    bullets = [f"- ⚠️ {sanitize(warning)}" for warning in outcome.pr_health.warnings]
+    return ["### PR health", "", *bullets, ""]
+
+
 def format_summary(outcome: ReviewOutcome) -> str:
     report, bundle, selection = outcome.report, outcome.bundle, outcome.selection
-    lines = [SUMMARY_MARKER, "## AI review", "", *_what_changed(outcome)]
+    lines = [SUMMARY_MARKER, "## AI review", "", *_what_changed(outcome), *_pr_health_section(outcome)]
     if len(lines) > 3:
         lines += ["### Findings", ""]
 
     if report.status == "partial":
         reason = _one_line(report.error) or "unknown error"
         lines += [f"⚠️ {len(report.unreviewed)} file(s) could not be reviewed: `{reason}`", ""]
+    if outcome.incremental is not None and report.status != "failed":
+        inc = outcome.incremental
+        lines += [
+            f"**Since last review**: ✅ {inc.resolved} resolved · ⚠️ {inc.still_open} still open · 🆕 {inc.new} new",
+            "",
+        ]
     if report.status == "failed":
         lines.append(f"⚠️ The review could not finish: `{_one_line(report.error) or 'unknown error'}`")
     elif not bundle.files:

@@ -440,7 +440,8 @@ Opciones globales (antes del comando): `--home <carpeta>` (o `$AGENT_METER_HOME`
 | `pricing list\|unpriced\|add\|set\|alias\|remove\|validate` | Tabla de precios (§10) | ver §10 |
 | `config show\|get\|set\|edit` | Configuración (§11) | `config set <clave> <valor>` |
 | `app` | App de escritorio en inglés o español: gasto en vivo, historial por día, mes, proyecto y sesión, insights, presupuestos y diagnóstico (necesita el extra `app`) | — |
-| `insights` | Dónde recortar gasto: reglas fijas, hechos medidos y ahorros estimados | `--days N`, `--as-of AAAA-MM-DD`, `--project P`, `--json` |
+| `insights` | Dónde recortar gasto y retrabajo: reglas fijas (incl. `rework_rate`, `model_routing_roi`), hechos medidos y ahorros estimados | `--days N`, `--as-of AAAA-MM-DD`, `--project P`, `--json` |
+| `readiness` | Nivel de preparación para delegar por proyecto (`pair`, `supervised`, `delegate`) según primer intento, costo de retrabajo y ediciones probadas | `--days N`, `--as-of AAAA-MM-DD`, `--project P`, `--json` |
 | `statusline` | Una línea para la barra de estado de Claude Code; lee su JSON desde stdin | — |
 | `budget` | Gasto frente a tus límites, previsión de fin de mes y valor del plan | `--as-of AAAA-MM-DD`, `--json` |
 | `doctor` | Revisión de salud (hooks, timer, formatos, precios, historial no medido) | `--cloud`, `--json` |

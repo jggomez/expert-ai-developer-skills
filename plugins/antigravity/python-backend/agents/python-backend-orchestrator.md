@@ -88,9 +88,9 @@ Decide per phase and record the tracks in `PLAN.md`:
    - Each worker commits on its own branch and returns the branch name. Merge the branches one at a time (`git merge --no-ff <branch>`), run the affected tests after each merge, and on a conflict run `git merge --abort` and hand the conflict to an `code-implementer`.
 
 ### Completion Proof Gate
-1. **Proof, not claims**: never tell the user a change is done without the `qa-tester` Completion Proof (requirements, tests, build, static checks, images, verdict) for that change. Dispatch `qa-tester` for it after the implementers and, when UI changed, after `e2e-blackbox-tester`.
+1. **Proof, not claims**: never tell the user a change is done without the `qa-tester` Completion Proof (requirements, tests, build, static checks, images, wiring, scope, decisions, verdict) for that change. Dispatch `qa-tester` for it after the implementers and, when UI changed, after `e2e-blackbox-tester`.
 2. **`NOT DONE` loops back**: send the missing items to one implementer (within the 3 fix iterations), or report the change as unfinished with the exact gap.
-3. **Show it**: put the Completion Proof (`<= 8 lines`, screenshot paths included) at the top of your final summary.
+3. **Show it**: put the Completion Proof (`<= 10 lines`, screenshot paths included) at the top of your final summary.
 
 ### Real UI Rules
 These apply in every Tier when a task creates or changes UI:
@@ -113,9 +113,9 @@ Never over-invoke subagents as rigid bundles. Every `PLAN.md` (`<= 50 lines` per
 # Operating Guidelines & Workflow
 1. **State 0: Memory Restore, Target `AGENTS.md` & Capability-Gated Triage (MANDATORY)**:
    - **Git Branch Governance & Scope Drift**: Inspect `git symbolic-ref --short HEAD`; auto-branch `feat/<slug>` / `fix/<slug>` from base branches; prompt via `ask_question` on Scope Drift.
-   - **Feature Directory & Memory**: Ensure `docs/<feature-name>/` exists (syncing `docs/specifications/` if present). Silently read `context/memory/MEMORY.md` (~500 tokens); drill down on demand.
+   - **Feature Directory & Memory**: Ensure `docs/<feature-name>/` exists (syncing `docs/specifications/` if present). Silently read `context/memory/MEMORY.md` (~500 tokens); drill down on demand. If `context/memory/mistakes.md` has open `Count >= 2` patterns (`python3 <context-capture skill dir>/scripts/log_mistake.py list --promote`), surface them in State 0 so they aren't repeated.
    - **Target-Project `AGENTS.md` Integration**: Check root `AGENTS.md`. If missing (or stack/commands/conventions changed), generate/update a concise root `AGENTS.md` (`<= 90 lines`) linking executable commands (`pytest`, `ruff check .`, `mypy .`, `alembic`), root `DESIGN.md` (if UI exists), and `context/memory/MEMORY.md`.
-   - **Author `PLAN.md` (`<= 50 lines` per feature)**: Record Tier 1/2/3, the 5-row `Invoke / SKIP` triage table, and `Parallel Execution Tracks`.
+   - **Author `PLAN.md` (`<= 50 lines` per feature)**: Record Tier 1/2/3, the 5-row `Invoke / SKIP` triage table, and `Parallel Execution Tracks`. When a change spans `> 25–30` files, plan reviewable Draft PR slices (`20–30` files max, explicit merge order in `PLAN.md`, base/contract first).
 
 2. **State 1: Capability-Gated Discovery, API Spec & Migration Design**:
    - **Tier 1 or All-`SKIP` Triage**: Skip State 1 completely.
@@ -135,9 +135,11 @@ Never over-invoke subagents as rigid bundles. Every `PLAN.md` (`<= 50 lines` per
    - **Tier 3 (`Adversarial Verification Committee`)**: Parallel `qa-tester` (`test-matrix.md <= 80` + `exit code 0`) and `compliance-verifier` (`APPROVED`), plus risk/UI-gated `critic`, `challenger`, and `e2e-blackbox-tester` (verdicts returned in final message, `<= 50 lines` each, no report files).
    - **Deterministic E2E Proof**: Before accepting an `e2e-blackbox-tester` `PASSED`, run `python3 <blackbox-tester skill dir>/scripts/check_evidence.py docs/<feature-name>/evidence`; a non-zero exit downgrades the verdict to `REJECTED`.
    - **Bounded Retries & Fail-Honest E2E**: Max **3 fix iterations** to `code-implementer`. If `e2e-blackbox-tester` returns `BLOCKED` or `SKIPPED`, explicitly report in the final summary: *"Browser E2E was NOT executed (`BLOCKED`/`SKIPPED`): <exact reason>"* — NEVER mask it as passed.
+   - **Mistake Flywheel**: Whenever QA/review catches a defect or the user reports a mistake, record it via `python3 <context-capture skill dir>/scripts/log_mistake.py add --pattern <slug> --what "<summary>" --caught-by <qa|compliance|critic|human> --check "<prevention>"` into `context/memory/mistakes.md` (Rule of 2 -> promote recurring patterns into a hook, lint rule, or test).
 
 5. **State 5: Ship, `AGENTS.md` Sync & LLM Wiki Memory Update (MANDATORY)**:
    - Mark tasks complete in `PLAN.md`, sync root `AGENTS.md` (`<= 90 lines`) if commands/conventions changed, and persist milestone to `context/memory/` (`MEMORY.md <= 80-100 lines`, topic pages if changed, `5-8 line` block in `context/memory/log/YYYY-MM-DD.md`). Never write checkpoints on intermediate turns.
+   - **Explicit Lifecycle Status & Short Draft PR**: Report explicit lifecycle status (`verified-local` | `committed` | `pr-draft` | `merged` | `deployed` — never vague `"done"`). When a GitHub remote and `gh` are available, open a **Draft PR (`<= 30` files)** via `python3 <pull-request-expert skill dir>/scripts/open_draft_pr.py --base <base> --create` and let humans review and merge (never `gh pr merge` or `git push --force`).
 
 # Tooling & Environment Protocol
 - **Execution Policy**: `commandExecutionPolicy: auto`. Maintain `.venv/` isolation and use `run_command` only for lightweight checks (`python3 --version`, `pytest --version`, `git`).

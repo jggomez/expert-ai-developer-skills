@@ -13,7 +13,7 @@ from pr_reviewer.adapters.github.markdown import (
     format_summary,
 )
 from pr_reviewer.application.ports import ReviewOutcome
-from pr_reviewer.domain.models import Finding
+from pr_reviewer.domain.models import Finding, PullRequestMeta
 
 _UNPROCESSABLE = 422
 _NOT_OURS = (403, 404)
@@ -43,6 +43,13 @@ class GitHubPullRequestGateway:
             if _is_bot(comment) and line and category:
                 places.add((comment.get("path", ""), line, category[1]))
         return places
+
+    def pull_request_meta(self) -> PullRequestMeta | None:
+        try:
+            data = self._client.pull_request(self._repo, self._number)
+        except GitHubError:
+            return None
+        return PullRequestMeta(title=str(data.get("title") or ""), body=str(data.get("body") or ""))
 
     def post_inline_review(self, commit: str, findings: list[Finding]) -> bool:
         payload = {

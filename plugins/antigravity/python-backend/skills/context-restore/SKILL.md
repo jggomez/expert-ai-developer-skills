@@ -22,6 +22,7 @@ This skill restores durable repository memory, decisions, conventions, and activ
 ### Mode A: LLM Wiki Progressive Disclosure (`context/memory/` — Primary)
 1. **Read Master Index Only (`~500 tokens`)**: If `context/memory/MEMORY.md` exists, read **ONLY `context/memory/MEMORY.md`** (`<= 80-100 lines`) to absorb active host, branch/task, recent decisions, and pointers to root `AGENTS.md` (`<= 90 lines`), `DESIGN.md` (`<= 110 lines`), and the last 5 daily logs.
 2. **Drill Down Strictly on Demand**: Open `context/memory/architecture.md`, `context/memory/conventions.md`, `DESIGN.md`, or a specific `context/memory/log/YYYY-MM-DD.md` **only** when the active task touches that domain.
+3. **Check Mistake Promotions (`context/memory/mistakes.md`)**: If `context/memory/mistakes.md` exists, run `python3 ./skills/context-capture/scripts/log_mistake.py list --promote` to surface open mistake patterns with `Count >= 2` (`[PROMOTE TO CHECK]`) so the orchestrator avoids repeating recurring errors and flags them for deterministic automation (hook, lint rule, or test).
 
 ### Mode B: Interactive Restore for Scripted Sessions (`context/sessions/`)
 1. **Discover Sessions Non-Invasively**:
@@ -37,6 +38,9 @@ This skill restores durable repository memory, decisions, conventions, and activ
 ```bash
 # Mode A — Read master wiki index first; open linked pages only on demand
 cat context/memory/MEMORY.md
+
+# Mode A — Surface recurring open mistakes (Count >= 2) if mistakes.md exists
+python3 ./skills/context-capture/scripts/log_mistake.py list --promote
 
 # Mode B — List scripted sessions (JSON or human-readable)
 python3 ./skills/context-restore/scripts/context_list.py --json
@@ -54,6 +58,7 @@ python3 ./skills/context-restore/scripts/context_list.py
 
 ## Verification
 - [ ] In State 0, **only `context/memory/MEMORY.md`** (`~500 tokens`) is read initially; linked pages load strictly on demand.
+- [ ] If `context/memory/mistakes.md` exists, `log_mistake.py list --promote` is checked so `Count >= 2` patterns are surfaced for avoidance and automation.
 - [ ] In standalone `context/sessions/` mode, discovery runs cleanly and user confirms (`Full / Light / Just list / Skip`) before ingestion:
   ```bash
   python3 ./skills/context-restore/scripts/context_list.py --json

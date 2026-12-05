@@ -90,42 +90,60 @@ const SUITES = [
     gateId: 'verify-sh',
     applies: () => exists(path.join('scripts', 'verify.sh')),
     command: `bash "${path.join(workspaceRoot, 'scripts', 'verify.sh')}"`,
-    message: `[UNIVERSAL QUALITY GATE VIOLATION]: Repository verification script 'scripts/verify.sh' failed.\nFix all issues before finishing.`,
+    message:
+      `[UNIVERSAL QUALITY GATE VIOLATION]: Repository verification script 'scripts/verify.sh' failed.\n` +
+      `Why: Changes cannot be marked complete while repository verification checks are failing.\n` +
+      `Fix: Inspect the failing output below, resolve the root cause without weakening assertions, and re-run \`bash scripts/verify.sh\` until it exits 0.`,
   },
   {
     // 2. Flutter / Dart
     gateId: 'dart-analyze',
     applies: () => exists('pubspec.yaml') && commandExists('dart'),
     command: 'dart analyze',
-    message: `[UNIVERSAL QUALITY GATE VIOLATION]: 'dart analyze' detected errors or warnings.\nFix all static analysis findings before completing the task.`,
+    message:
+      `[UNIVERSAL QUALITY GATE VIOLATION]: 'dart analyze' detected errors or warnings.\n` +
+      `Why: Static analysis findings indicate type errors, broken imports, or lint violations.\n` +
+      `Fix: Inspect the analyzer diagnostics below, fix every finding in the affected Dart files, and re-run \`dart analyze\` until it exits 0.`,
   },
   {
     // 3. Node.js / TypeScript / JavaScript (npm test if defined and not the default placeholder)
     gateId: 'node-tests',
     applies: () => exists('package.json') && commandExists('npm') && npmTestDefined(),
     command: 'npm test',
-    message: `[UNIVERSAL QUALITY GATE VIOLATION]: 'npm test' failed.\nFix failing tests before finishing.`,
+    message:
+      `[UNIVERSAL QUALITY GATE VIOLATION]: 'npm test' failed.\n` +
+      `Why: Failing tests indicate a regression or unmet requirement in the Node.js/TypeScript codebase.\n` +
+      `Fix: Inspect the failing test output below, fix the underlying code or test without weakening assertions, and re-run the failing test or \`npm test\` until it exits 0.`,
   },
   {
     // 4. Python: pytest from the project's environment (uv / .venv / poetry), never a global one
     gateId: 'python-tests',
     applies: () => isPythonRepo && (exists('tests') || exists('test')) && g.pytestCommand(workspaceRoot) !== null,
     command: () => g.pytestCommand(workspaceRoot),
-    message: `[UNIVERSAL QUALITY GATE VIOLATION]: 'pytest' test suite failed.\nEnsure all unit and integration tests pass with exit code 0 before completing the task.`,
+    message:
+      `[UNIVERSAL QUALITY GATE VIOLATION]: 'pytest' test suite failed.\n` +
+      `Why: Failing tests prove a regression or broken contract; a task is not done without green tests.\n` +
+      `Fix: Inspect the failing pytest traceback below, fix the root cause without weakening assertions, and re-run the exact scoped pytest command (e.g. \`pytest <failing_test_file> -q\`) until it exits 0.`,
   },
   {
     // 5. Rust
     gateId: 'rust-tests',
     applies: () => exists('Cargo.toml') && commandExists('cargo'),
     command: 'cargo test --quiet',
-    message: `[UNIVERSAL QUALITY GATE VIOLATION]: 'cargo test' failed.\nEnsure Rust tests pass before finishing.`,
+    message:
+      `[UNIVERSAL QUALITY GATE VIOLATION]: 'cargo test' failed.\n` +
+      `Why: Failing Cargo tests indicate a compilation error, panic, or broken invariant.\n` +
+      `Fix: Inspect the failing test output below, fix the root cause without weakening assertions, and re-run \`cargo test --quiet\` until it exits 0.`,
   },
   {
     // 6. Go
     gateId: 'go-tests',
     applies: () => exists('go.mod') && commandExists('go'),
     command: 'go test ./...',
-    message: `[UNIVERSAL QUALITY GATE VIOLATION]: 'go test ./...' failed.\nEnsure Go packages pass all tests before finishing.`,
+    message:
+      `[UNIVERSAL QUALITY GATE VIOLATION]: 'go test ./...' failed.\n` +
+      `Why: Failing Go tests indicate a regression or broken package contract.\n` +
+      `Fix: Inspect the failing package output below, fix the root cause without weakening assertions, and re-run \`go test ./...\` until it exits 0.`,
   },
   {
     // 7. The real UI: last, so it never asks to open an app whose tests fail
@@ -136,9 +154,10 @@ const SUITES = [
     noticeOnRepeat: true, // a turn that left the UI untouched is told, not blocked
     maxBlockedTurns: 3, // after 3 blocked turns in a session with no real run, notices only
     command: uiRealityCommand,
-    message: `[UI REALITY GATE]: This UI was not proven against real data in the running app.\n` +
-      `Delegate to e2e-blackbox-tester: start the app and backend, use it, and record the run. If it cannot run, ` +
-      `tell the user the UI is NOT verified, with the exact error.`,
+    message:
+      `[UI REALITY GATE]: This UI was not proven against real data in the running app.\n` +
+      `Why: Changed web UI files require no fake data and fresh browser evidence recorded after the latest edit.\n` +
+      `Fix: Delegate to \`e2e-blackbox-tester\` to start the app and backend, exercise the changed flow, and save fresh evidence under \`docs/<feature-name>/evidence/\`. If it cannot run, tell the user the UI is NOT verified with the exact error.`,
     limitNotice: '[UI reality gate] UI NOT verified in the real app after 3 attempts: treat this task as unfinished.',
     repeatNotice: '[UI reality gate] The changed UI is still NOT verified in the real app (unchanged since it was ' +
       'last reported). Run it with e2e-blackbox-tester, or tell the user it stays unverified.',

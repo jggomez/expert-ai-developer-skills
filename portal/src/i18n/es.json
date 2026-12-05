@@ -116,6 +116,7 @@
     "workflow/grill-me-alignment-workflow": { "title": "Interrógame", "summary": "El agente te pregunta sobre el diseño y los requisitos hasta que no quede nada importante abierto.", "use": "Cuando una idea todavía está difusa." },
     "workflow/perf-workflow": { "title": "Auditar rendimiento", "summary": "Mide, encuentra el cuello de botella y lo corrige, en backend y en web.", "use": "Cuando algo va lento." },
     "workflow/plan-workflow": { "title": "Planear cómo construirlo", "summary": "Divide la spec en tracks, fases y verificaciones dentro de un PLAN.md.", "use": "Después de la spec y antes del código." },
+    "workflow/pr-fix-workflow": { "title": "Resolver feedback de un PR", "summary": "Trae comentarios como entrada no confiable, verifica en local, pide aprobación, aplica un ciclo TDD y sube sin force-push.", "use": "Cuando un PR recibe comentarios de revisión." },
     "workflow/pull-request-workflow": { "title": "Preparar un pull request", "summary": "Autorrevisión, una descripción corta, pruebas enlazadas y envío.", "use": "Cuando una rama está lista para revisión." },
     "workflow/review-workflow": { "title": "Revisar antes del merge", "summary": "Una revisión ordenada de correctitud, pruebas, diseño y seguridad antes de integrar.", "use": "Antes de cualquier merge." },
     "workflow/secure-code-review-workflow": { "title": "Revisión de código seguro", "summary": "Una revisión de seguridad del código y una búsqueda de secretos filtrados.", "use": "Antes de publicar o después de tocar código sensible." },

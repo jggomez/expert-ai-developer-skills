@@ -12,6 +12,7 @@ from pr_reviewer.domain.findings import (
     select_findings,
 )
 from pr_reviewer.domain.models import DiffBundle, ReviewReport
+from pr_reviewer.domain.pr_health import assess_pr_health, compute_incremental_status
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,8 @@ def publish_review(
 
     inline_posted = len(new) if accepted else 0
     already_posted = len(selection.kept) - len(new)
+    pr_health = assess_pr_health(bundle, gateway.pull_request_meta())
+    incremental = compute_incremental_status(posted, already_posted, len(new))
     gateway.upsert_summary(
         ReviewOutcome(
             report=report,
@@ -44,6 +47,8 @@ def publish_review(
             inline_posted=inline_posted,
             already_posted=already_posted,
             inline_rejected=not accepted,
+            pr_health=pr_health,
+            incremental=incremental,
         )
     )
     return PublishResult(inline_posted=inline_posted, already_posted=already_posted)

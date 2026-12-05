@@ -21,9 +21,9 @@ This skill orchestrates multi-agent execution loops, isolated parallel worker to
 
 ## Process
 ### State 0: Memory Restore, Target-Project `AGENTS.md` Bootstrap & 3-Tier Triage
-1. **Silent Memory Restore**: Read `context/memory/MEMORY.md` if present (`~500 tokens`), loading `architecture.md`, `conventions.md`, or `log/YYYY-MM-DD.md` only on demand.
+1. **Silent Memory Restore & Recurring Mistakes**: Read `context/memory/MEMORY.md` if present (`~500 tokens`), loading `architecture.md`, `conventions.md`, or `log/YYYY-MM-DD.md` only on demand. If `context/memory/mistakes.md` has open `Count >= 2` patterns (`python3 ./skills/context-capture/scripts/log_mistake.py list --promote`), surface them in State 0 so they aren't repeated.
 2. **Target-Project `AGENTS.md` Bootstrap (`<= 90 lines`)**: When operating in a target user repository that lacks a root `AGENTS.md`—or when its stack, build/test commands, `DESIGN.md` contract, or architectural conventions change—bootstrap or update a concise root `AGENTS.md` (`<= 90 lines`) using [references/project-agents-template.md](references/project-agents-template.md) (`1. Project Overview & Tech Stack`, `2. Executable Commands`, `3. Architecture & Coding Conventions`, `4. Design & Persistent Memory` wired to root `DESIGN.md` and `context/memory/MEMORY.md`).
-3. **Concise `docs/<feature-name>/PLAN.md` (`<= 50 lines`) & 3-Tier SDLC Triage**:
+3. **Concise `docs/<feature-name>/PLAN.md` (`<= 50 lines`), PR Slice Sizing & 3-Tier SDLC Triage**: When a change spans `> 25–30` files, plan reviewable Draft PR slices (`20–30` files max, explicit merge order in `PLAN.md`, base/contract first).
 
 | Dimension / Phase | Tier 1: Fast-Track (Low Complexity) | Tier 2: Standard (Medium Complexity) | Tier 3: Mission-Critical (Complex) |
 | :--- | :--- | :--- | :--- |
@@ -72,8 +72,10 @@ Pick the subagent model per task slice using abstract rolling tiers — never ha
 
 ### Discovery & Review Topologies
 1. **Sequential discovery**: product -> design -> architecture, never in parallel (they share `docs/<feature-name>/spec.md`, each editing only its own section).
-2. **Adversarial Review Committee (Tier 3)**: capability-gated `critic` (`>= 150 LOC` diffs), `challenger` (auth/payments/concurrency/untrusted input), fail-honest `e2e-blackbox-tester` (only with a runnable web UI).
-3. **Self-Correction Protocol (Strict 3-Loop Cap)**: remediate surgically up to 3 iterations; then halt and escalate (failing output, hypotheses tried, decision needed).
+2. **Tier 3 Pre-Build Plan Audit**: in **Tier 3 only**, before the `AskUserQuestion` Alignment Gate, run a fresh read-only `critic` pass (`<= 20 lines`) auditing `spec.md` + `PLAN.md` for code-vs-spec gaps, slice size (`<= 12` tracks / `<= 30` files per PR), and parallel merge order.
+3. **Adversarial Review Committee (Tier 3)**: capability-gated `critic` (`>= 150 LOC` diffs), `challenger` (auth/payments/concurrency/untrusted input), fail-honest `e2e-blackbox-tester` (only with a runnable web UI).
+4. **Self-Correction Protocol (Strict 3-Loop Cap) & Mistake Flywheel**: remediate surgically up to 3 iterations; then halt and escalate (failing output, hypotheses tried, decision needed). When QA/review catches a defect or the user reports a mistake, record it via `python3 ./skills/context-capture/scripts/log_mistake.py add --pattern <slug> --what "<summary>" --caught-by <qa|compliance|critic|human> --check "<prevention>"` into `context/memory/mistakes.md` (Rule of 2 -> promote recurring patterns into a hook, lint rule, or test).
+5. **State 5 Lifecycle Status & Short Draft PR**: report explicit lifecycle status (`verified-local` | `committed` | `pr-draft` | `merged` | `deployed` — never vague `"done"`). When a GitHub remote and `gh` are available, open a **Draft PR (`<= 30` files)** via `python3 ./skills/pull-request-expert/scripts/open_draft_pr.py --base <base> --create` and let humans review and merge (never `gh pr merge` or `git push --force`).
 
 ## Usage
 ```bash

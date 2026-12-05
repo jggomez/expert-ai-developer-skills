@@ -1,0 +1,14 @@
+# Track 2B Handoff — Orchestrator, QA, Compliance & Implementer Rules
+- Status: DONE
+- Files changed (12):
+  - `plugins/antigravity/senior-dev/agents/{qa-tester,compliance-verifier,code-implementer,product-analyst,senior-dev-orchestrator}.md`
+  - `plugins/antigravity/senior-dev-flutter/agents/{flutter-feature-orchestrator,flutter-implementer}.md`
+  - `plugins/antigravity/python-backend/agents/python-backend-orchestrator.md`
+  - `skills/{qa-tester,compliance-verifier,senior-dev-orchestrator,loop-engineering}/SKILL.md`
+- Interfaces & Rules Added:
+  - Completion Proof extended with `Scope` (`check_scope.py`) & `Decisions` (`handoff/*.md`); `compliance-verifier` adds Diff-Truth & Scope Audit (`git diff --stat <base>...HEAD` + `check_scope.py`).
+  - `code-implementer`/`flutter-implementer`: **Evidence, not tone** -> record in `handoff/<track>.md`; `product-analyst`: **80/20 Clarification Cap** (<= 2 rounds, top 3–5 decisions).
+  - Orchestrators & `loop-engineering`: State 0 PR slice sizing (`20–30` files) & `log_mistake.py list --promote`; Tier 3 pre-build `critic` plan audit (`<= 20 lines`); State 3/4 `log_mistake.py add` flywheel; State 5 explicit lifecycle status + Draft PR (`open_draft_pr.py --base <base> --create`).
+- Decisions: Preserved all Antigravity tool syntax (zero Claude tool bleed), existing section headers, and artifact line caps; Completion Proof Gate updated to `<= 10 lines` (9 items).
+- Tests: `pytest tests/structure/test_plugin_structure.py -k "frontmatter or completion" -q` -> `2 passed` (`exit=0`)
+- Open issues: None (ready for Wave 3 `sync_agents.py` sync into `plugins/claude/`).
