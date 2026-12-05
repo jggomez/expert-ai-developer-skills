@@ -69,8 +69,8 @@ The launcher uses `uv run --with 'mcp<2'` when `uv` exists. Otherwise it uses a 
 
 | Skill | Purpose |
 | :--- | :--- |
-| **`context-restore`** | Reads `context/memory/MEMORY.md` at session start and opens topic pages on demand; lists archived sessions with `context_list.py` and loads them only after you confirm |
-| **`context-capture`** | Updates `context/memory/` when a task ships; redacts secrets; archives sessions with `context_snapshot.py`, `context_pack.py` and `context_rollup.py` |
+| **`context-restore`** | Reads `context/memory/MEMORY.md` and `mistakes.md` at session start and opens topic pages on demand; lists archived sessions with `context_list.py` and loads them only after you confirm |
+| **`context-capture`** | Updates `context/memory/` when a task ships; logs recurring mistakes in `mistakes.md` with `log_mistake.py` (Rule of 2); redacts secrets; archives sessions with `context_snapshot.py`, `context_pack.py` and `context_rollup.py` |
 
 ## How it works
 
@@ -82,14 +82,23 @@ context/
 │   ├── MEMORY.md            # short index read at session start
 │   ├── architecture.md      # durable architecture decisions
 │   ├── conventions.md       # coding conventions and stack rules
+│   ├── mistakes.md          # rolling mistake ledger (Rule of 2 -> automated check)
 │   └── log/YYYY-MM-DD.md    # one short block per shipped milestone
 ├── .contextrc.json          # autosave, compression, retention, redaction
 └── YYYY-MM-DD/<session>/    # optional archive: manifest.json, summary.md, decisions.md, detail.tar.xz
 ```
 
-Only `MEMORY.md` is read up front. Topic pages and the archive are opened when a task needs them.
+Only `MEMORY.md` and `mistakes.md` are read up front. Topic pages and the archive are opened when a task needs them.
 Updates happen when a task ships or when you ask to save context, not on every turn.
 Records are redacted on write, but this is not a secret store: keep credentials out.
+
+**Mistake-to-Check Ledger (`mistakes.md`, Rule of 2):** Log recurring issues with `log_mistake.py`. When an open pattern reaches `Count >= 2`, promote it into an automated hook, test or rule and mark it resolved:
+
+```bash
+python3 skills/context-capture/scripts/log_mistake.py add --pattern <slug> --what "<summary>" --caught-by qa --check "<check>"
+python3 skills/context-capture/scripts/log_mistake.py list --open --promote
+python3 skills/context-capture/scripts/log_mistake.py resolve --id M-01 --check-ref "<path-or-rule>"
+```
 
 ## Configuration
 

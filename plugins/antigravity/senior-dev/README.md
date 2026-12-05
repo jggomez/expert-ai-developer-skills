@@ -55,11 +55,11 @@ Ask the compliance-verifier agent for a release-readiness verdict on this branch
 | `ui-ux-designer` | Maintains root `DESIGN.md` and `## Design`; WCAG AA |
 | `architect-engineer` | Module boundaries, API/DB contracts, MADR records, `## Architecture` |
 | `code-implementer` | Writes production code with Red-Green-Refactor TDD |
-| `qa-tester` | Runs the affected tests, the full suite once per change; extends `test-matrix.md` |
-| `critic` | Independent review: complexity, DRY, SOLID, maintainability |
+| `qa-tester` | Runs affected tests, full suite once per change; extends `test-matrix.md` and emits Completion Proof (`Scope`, `Decisions`, Diff-Truth) |
+| `critic` | Independent review (complexity, DRY, SOLID) and Tier 3 Pre-Build Plan Audit (read-only before approval) |
 | `challenger` | Stress tests, fuzzing, boundary and concurrency probes |
 | `e2e-blackbox-tester` | Browser journeys with `.png` evidence in `docs/<feature-name>/evidence/`, proven by `skills/blackbox-tester/scripts/check_evidence.py` |
-| `compliance-verifier` | Static analysis, security and NFR audit; issues `APPROVED` |
+| `compliance-verifier` | Static analysis, `check_scope.py` Diff-Truth audit, security and NFR audit; issues `APPROVED` |
 
 **Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `invoke_subagent(..., Model="inherit"|"pro"|"flash"|"flash_lite")` — `inherit` tracks your active flagship model for architecture, code, and reviews; `flash` handles bounded low-risk slices and checklist/QA work; `flash_lite` handles memory and docs bookkeeping. Any subagent on a lighter tier auto-escalates to `inherit` on retry `>= 2`.
 
@@ -81,13 +81,13 @@ Reviewers return their verdict in the final message (50 lines or fewer); they do
 | **`code-implementer`** | TDD and clean-code implementation |
 | **`code-smells-expert`** | Code smell and technical debt diagnosis |
 | **`refactoring-code-expert`** | Behavior-preserving refactoring |
-| **`qa-tester`** | Test suites and QA test matrix with exit-code proof |
-| **`compliance-verifier`** | NFR, static analysis, coverage and security checks |
-| **`code-critic`** | Independent code review |
+| **`qa-tester`** | Test suites, QA test matrix, and Completion Proof (`Scope`, `Decisions`, exit-code proof) |
+| **`compliance-verifier`** | NFR, `check_scope.py` (advisory default, `--strict`), static analysis, coverage and security checks |
+| **`code-critic`** | Independent code review and Tier 3 Pre-Build Plan Audit |
 | **`adversarial-challenger`** | Fuzzing, worst-case inputs, failure-path probes |
 | **`blackbox-tester`** | Browser verification with 4-viewport screenshot evidence |
-| **`context-capture`** | Writes milestone memory to `context/memory/` |
-| **`context-restore`** | Restores `context/memory/MEMORY.md` at session start |
+| **`context-capture`** | Writes milestone memory and `mistakes.md` (`log_mistake.py`, Rule of 2) to `context/memory/` |
+| **`context-restore`** | Restores `context/memory/MEMORY.md` and `mistakes.md` at session start |
 
 `skills/` is a copy of the root `/skills` catalog. Edit the root copy, then run `python3 scripts/sync_plugin_skills.py`; `tests/structure/test_plugin_structure.py` fails if they drift.
 
@@ -98,7 +98,7 @@ Reviewers return their verdict in the final message (50 lines or fewer); they do
 | `PreToolUse` (`write_to_file\|replace_file_content\|multi_replace_file_content`) | `hooks/orchestrator-role-gate.js` | Allows docs and plans (`*.md`, `*.txt`, `docs/`, `.agents/`, `context/`, `.gemini/`). For code: denies edits on `main`/`master`/`develop`/`dev`, denies edits without a `docs/<feature-name>/PLAN.md` (edits of 10 lines or fewer are exempt), and denies edits from the main orchestrator session. |
 | `Stop` | `hooks/universal-quality-gate.js` | On `model_stop`, runs `scripts/verify.sh`, `dart analyze`, `npm test`, `pytest -q` (through the project's `uv` / `.venv` / `poetry` environment, never a global pytest), `cargo test` or `go test ./...` when they apply, from the git root and within a 180 s budget, and asks the agent to continue if one fails. A changed web UI must also pass the fake-data scan and carry fresh E2E evidence; that gate blocks only the turn that changed the UI and otherwise reports it as unverified. Evidence stays valid until the UI changes again, and after 3 blocked turns in one conversation the gate only reports a notice. |
 
-Stop gates share one library (`hooks/shared/gate-utils.js`): they act only on `terminationReason: model_stop`, cache a green result until the code changes, never run the same suite twice across plugins, and stop asking to continue after 3 blocks per user message.
+Stop gates share one library (`hooks/shared/gate-utils.js`): they act only on `terminationReason: model_stop`, cache a green result until the code changes, never run the same suite twice across plugins, and stop asking to continue after 3 blocks per user message. Hook denials use self-fixing messages (*what failed*, *why*, and the exact `Fix:`).
 
 ### MCP servers
 
@@ -126,8 +126,10 @@ flowchart LR
 
 The orchestrator classifies each task as Tier 1 (fast-track), Tier 2 (standard) or Tier 3 (mission-critical) and invokes only the specialists the task needs.
 Each new message is a new change (`C-02`, `C-03`…) with its own triage, so product, design and architecture are reconsidered every time.
+Under **Evidence-vs-Ask** (with an 80/20 clarification cap), agents decide from code/spec evidence and record choices under `Decisions` instead of over-asking; Tier 3 also runs a read-only `critic` **Pre-Build Plan Audit** before user sign-off.
 Well-specified work stays light: scale alone never makes a task Tier 3, the orchestrator never adds unrequested features, and a multi-phase request runs discovery, review and E2E once for the whole request, with one commit per phase. Parallel workers (at most 3) own disjoint files; shared files change first in one committed step.
 Discovery specialists run in sequence on one shared `docs/<feature-name>/spec.md`, each editing only its own section.
+Verification checks **Diff-Truth** with `check_scope.py` (advisory by default; `--strict` fails on out-of-scope edits) and closes with a Completion Proof (`Scope`, `Decisions`, test exit codes); `context-capture` logs recurring mistakes in `context/memory/mistakes.md` (`log_mistake.py`, Rule of 2).
 The full state machine is documented in [AGENTS.md](../../../AGENTS.md) and the [root README](../../../README.md).
 
 **Worktrees in Antigravity.** No setting is needed: when two tracks must edit the same files, the orchestrator runs each worker with subagent workspace `branch`. The docs do not say which commit that branch starts from, so each worker first runs `git merge-base --is-ancestor <feature HEAD> HEAD` and stops if your feature commits are missing; the orchestrator then sequences the tracks or creates the worktrees from your current `HEAD` with `run_parallel_agents.py` (loop-engineering skill). A worktree is a fresh checkout, so the worker installs dependencies inside it before testing.

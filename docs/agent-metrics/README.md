@@ -16,6 +16,7 @@ It reads the transcripts and databases that the hosts already write in real time
 | Per-task rollup: subagents by type, max spawn depth, parallelism, critical path, retries | What a multi-agent run costs and where its time goes |
 | AI cost vs billable value per client and month | "AI cost was 4% of what I billed client Z" |
 | Tool-call counts and files touched (counts only) | What the agent did, with no content stored |
+| Delegation readiness & rework rate (`pair` / `supervised` / `delegate`, first-pass %, rework cost %, tested edits %, model routing ROI) | Which projects are ready for autonomous delegation vs close pairing, and where retries or model routing waste spend |
 
 The optional desktop app shows the same data with live spending, history, insights, budgets, projects and setting changes, in English or Spanish:
 
@@ -74,6 +75,8 @@ Every hook always exits 0, has a 10 s host timeout and an internal 2 s watchdog,
 | `agent-meter setup [--local\|--cloud] [--yes] [--hosts …] [--triggers …] [--gcp-project P] [--mode billing\|sandbox] [--no-backfill]` | Idempotent wizard: hosts, backfill, triggers, privacy, cloud prerequisites |
 | `agent-meter collect [--host H] [--since D] [--full]` | Incremental ingest |
 | `agent-meter last` · `agent-meter tasks [--last N]` | Last session summary, per-task rollups |
+| `agent-meter insights [--project P] [--days 30] [--as-of D] [--json]` | Spend and rework recommendations from deterministic rules (including `rework_rate` and `model_routing_roi`) |
+| `agent-meter readiness [--project P] [--days 30] [--as-of D] [--json]` | Per-project delegation readiness (`pair`, `supervised`, `delegate`) from first-pass %, rework cost % and tested edits % |
 | `agent-meter report [--open] [--month YYYY-MM] [--project P] [--client C]` | Self-contained offline HTML report |
 | `agent-meter projects list\|set\|merge` · `agent-meter hours set\|unset\|list` · `agent-meter tag "<name>"` | Projects and clients, dev-hours overrides, work items |
 | `agent-meter pricing list\|unpriced\|add\|set\|alias\|remove\|validate` | Versioned price table. Edits re-price history immediately |

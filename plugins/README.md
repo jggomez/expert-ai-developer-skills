@@ -8,13 +8,13 @@ Each plugin exists twice: `antigravity/<plugin>/` is the source of truth, and `c
 
 | Plugin | What it does | Claude Code | Antigravity |
 | :--- | :--- | :--- | :--- |
-| `senior-dev` | SDLC orchestrator and the shared specialist subagents. | [README](claude/senior-dev/README.md) | [README](antigravity/senior-dev/README.md) |
+| `senior-dev` | SDLC orchestrator and shared specialist subagents with self-fixing hook messages, scope/Diff-Truth checks and Tier 3 Plan Audit. | [README](claude/senior-dev/README.md) | [README](antigravity/senior-dev/README.md) |
 | `senior-dev-flutter` | Flutter and Dart architecture, profiling and release engineering. | [README](claude/senior-dev-flutter/README.md) | [README](antigravity/senior-dev-flutter/README.md) |
 | `python-backend` | FastAPI/Django backends, migrations, CI/CD gates. | [README](claude/python-backend/README.md) | [README](antigravity/python-backend/README.md) |
 | `senior-data-engineer` | Google Cloud lakehouse, CDC and BigQuery modeling. | [README](claude/senior-data-engineer/README.md) | [README](antigravity/senior-data-engineer/README.md) |
 | `sql-query-optimizer` | SQL diagnosis from real execution plans. | [README](claude/sql-query-optimizer/README.md) | [README](antigravity/sql-query-optimizer/README.md) |
-| `shared-context` | Working memory shared across sessions and hosts. | [README](claude/shared-context/README.md) | [README](antigravity/shared-context/README.md) |
-| `git-workflow` | Branch protection and Conventional Commits. | [README](claude/git-workflow/README.md) | [README](antigravity/git-workflow/README.md) |
+| `shared-context` | Working memory shared across sessions and hosts, plus Mistake-to-Check Ledger (`mistakes.md`, Rule of 2). | [README](claude/shared-context/README.md) | [README](antigravity/shared-context/README.md) |
+| `git-workflow` | Branch protection, Conventional Commits, short Draft PRs (`20–30` files), `/pr-fix` safe comment triage, and blocking `git push --force` & `gh pr merge`. | [README](claude/git-workflow/README.md) | [README](antigravity/git-workflow/README.md) |
 | `docs-and-quality` | Documentation standards and anti-placeholder gate. | [README](claude/docs-and-quality/README.md) | [README](antigravity/docs-and-quality/README.md) |
 | `multi-agent-ops` | Loop engineering and repository research. | [README](claude/multi-agent-ops/README.md) | [README](antigravity/multi-agent-ops/README.md) |
 | `agent-metrics` *(optional)* | Session recording for the `agent-meter` CLI. | [README](claude/agent-metrics/README.md) | [README](antigravity/agent-metrics/README.md) |

@@ -69,11 +69,11 @@ The nine specialists are synced copies of the `senior-dev` agents (`scripts/sync
 | **`security-audit`** | Security review of code, IaC and designs (injection, access control, secrets) |
 | **`performance-scalability`** | Slow queries, caching, memory leaks and scaling limits |
 | **`build-and-ci-gates`** | Linters, formatters and CI pipelines that stop failing builds |
-| **`pull-request-expert`** | Concise pull requests with Conventional Commits validation |
+| **`pull-request-expert`** | Short Draft PRs (`20–30` files + Split Plan) via `open_draft_pr.py`, safe `/pr-fix` comment triage via `fetch_pr_comments.py`, and Conventional Commits validation (`validate_pr_content.py`) |
 | **`code-smells-expert`** | Diagnose code smells and technical debt |
 | **`refactoring-code-expert`** | Behavior-preserving structural refactoring |
-| **`context-capture`** | Write cross-session memory to `context/memory/` at the end of a milestone |
-| **`context-restore`** | Read `context/memory/MEMORY.md` at session start |
+| **`context-capture`** | Write cross-session memory and `mistakes.md` (`log_mistake.py`, Rule of 2) to `context/memory/` at the end of a milestone |
+| **`context-restore`** | Read `context/memory/MEMORY.md` and `mistakes.md` at session start |
 | **`loop-engineering`** | Tier routing, parallel isolation (disjoint files or git worktree) and bounded fix loops |
 | **`product-analyst`** | Used by the bundled `product-analyst` agent |
 | **`ui-ux-designer`** | Used by the bundled `ui-ux-designer` agent |
@@ -113,11 +113,11 @@ Registered in the `python-backend-safety-gates` group of `hooks.json`.
 
 ## How it works
 
-1. The orchestrator restores `context/memory/MEMORY.md` and writes a short `PLAN.md` with a tier and an API / migration triage table.
-2. Tier 2 and 3 run only the discovery specialists the plan justifies, then pause for your approval. Each new message is triaged again as a new change.
+1. The orchestrator restores `context/memory/MEMORY.md` (and `mistakes.md`) and writes a short `PLAN.md` with a tier and an API / migration triage table.
+2. Tier 2 and 3 run only the discovery specialists the plan justifies, then pause for your approval. Under Evidence-vs-Ask, agents decide from code/spec evidence and record choices under `Decisions` instead of over-asking; each new message is triaged again as a new change.
 3. Migrations and shared settings change first in one committed step; then up to 3 vertical slices (router, service, repository, tests) run in parallel on disjoint files. Worktrees are a last resort.
-4. QA, compliance and, for high-risk changes, adversarial reviewers verify the work. Only affected tests run; the full suite runs once per change.
-5. The milestone is saved to `context/memory/`.
+4. QA, compliance and, for high-risk changes, adversarial reviewers verify the work—checking Diff-Truth (`check_scope.py`) and emitting Completion Proof (`Scope`, `Decisions`). Only affected tests run; the full suite runs once per change.
+5. The milestone is saved to `context/memory/`, logging recurring mistakes in `mistakes.md` via `log_mistake.py` (Rule of 2).
 
 The full lifecycle is described in the root [README](../../../README.md) and [AGENTS.md](../../../AGENTS.md).
 
