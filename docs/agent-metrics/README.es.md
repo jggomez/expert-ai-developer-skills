@@ -16,6 +16,7 @@ Lee los transcripts y bases de datos que las herramientas ya escriben en tiempo 
 | Resumen por tarea: subagentes por tipo, profundidad máxima, paralelismo, ruta crítica, reintentos | Cuánto cuesta una ejecución multiagente y en qué se va el tiempo |
 | Costo de IA frente al valor facturable por cliente y mes | "El costo de IA fue el 4% de lo facturado al cliente Z" |
 | Conteo de llamadas a herramientas y archivos tocados (solo conteos) | Qué hizo el agente, sin almacenar contenido |
+| Preparación para delegar y tasa de retrabajo (`pair` / `supervised` / `delegate`, % primer intento, % costo de retrabajo, % ediciones probadas, ROI de enrutamiento de modelos) | Qué proyectos están listos para delegación autónoma frente a trabajo en pareja, y dónde los reintentos o el modelo elegido desperdician gasto |
 
 La app de escritorio opcional muestra los mismos datos con gasto en vivo, historial, insights, presupuestos, proyectos y cambios de ajustes, en inglés o español:
 
@@ -66,6 +67,26 @@ Ningún plugin o skill existente en este repositorio depende de `agent-meter`, l
 | Antigravity | `Stop` (cada tarea) | `agent-meter hook --host antigravity --event task-end` | exactamente `{}` |
 
 El programador periódico ejecuta `agent-meter collect --scheduled --quiet` cada 15 minutos mediante `launchd` en macOS, `systemd` user timer o `cron` en Linux, y el Programador de tareas de Windows (`schtasks`, tarea `com.agent-meter.collect`) en Windows.
+
+## Comandos
+
+| Comando | Qué hace |
+| :--- | :--- |
+| `agent-meter setup [--local\|--cloud] [--yes] [--hosts …] [--triggers …] [--gcp-project P] [--mode billing\|sandbox] [--no-backfill]` | Asistente idempotente: hosts, importación histórica, disparadores, privacidad y requisitos de nube |
+| `agent-meter collect [--host H] [--since D] [--full]` | Importación incremental |
+| `agent-meter last` · `agent-meter tasks [--last N]` | Resumen de la última sesión y desglose por tarea |
+| `agent-meter insights [--project P] [--days 30] [--as-of D] [--json]` | Recomendaciones de ahorro y retrabajo con reglas deterministas (incluye `rework_rate` y `model_routing_roi`) |
+| `agent-meter readiness [--project P] [--days 30] [--as-of D] [--json]` | Preparación para delegar por proyecto (`pair`, `supervised`, `delegate`) según % de primer intento, % de costo de retrabajo y % de ediciones probadas |
+| `agent-meter report [--open] [--month YYYY-MM] [--project P] [--client C]` | Reporte HTML autocontenido sin conexión |
+| `agent-meter projects list\|set\|merge` · `agent-meter hours set\|unset\|list` · `agent-meter tag "<name>"` | Proyectos y clientes, ajustes manuales de horas y etiquetas de trabajo |
+| `agent-meter pricing list\|unpriced\|add\|set\|alias\|remove\|validate` | Tabla de precios versionada; los cambios recalculan el historial al instante |
+| `agent-meter doctor [--cloud]` | Revisión de salud: hooks, programador, formatos, modelos sin precio y sincronización en nube |
+| `agent-meter verify --reconcile [--cloud]` | Compara el almacén local con una relectura limpia de transcripts o con BigQuery |
+| `agent-meter sync [--full-reload] [--dry-run]` | Subida a BigQuery |
+| `agent-meter config show\|get\|set\|edit` | Configuración en `~/.agent-meter/config.toml` |
+| `agent-meter uninstall [--purge --yes]` | Quita hooks y programador y restaura ajustes; conserva datos salvo `--purge` |
+
+La referencia completa está en el [README del paquete](../../tools/agent-meter/README.es.md).
 
 ## Documentos
 
