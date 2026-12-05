@@ -214,3 +214,105 @@ def test_report_opens_with_the_where_to_cut_section(store: Store) -> None:
 
 def test_report_omits_the_section_for_a_client_filter(store: Store) -> None:
     assert report_insights(store, ReportOptions(client="acme")) is None
+
+
+def test_rework_rate_fires_above_threshold_with_retries_and_red_loops(store: Store) -> None:
+    tasks = (
+        make_task(task_id="t0", seq_in_session=0, retries=1),
+        make_task(task_id="t1", seq_in_session=1, retries=0),
+        make_task(task_id="t2", seq_in_session=2, retries=0),
+        make_task(task_id="t3", seq_in_session=3, retries=0),
+        make_task(task_id="t4", seq_in_session=4, retries=0),
+    )
+    runs = (
+        make_agent_run(agent_run_id="r0", task_id="t0", test_failures=0),
+        make_agent_run(agent_run_id="r1", task_id="t1", test_failures=5),
+        make_agent_run(agent_run_id="r2", task_id="t2", test_failures=4),
+        make_agent_run(agent_run_id="r3", task_id="t3", test_failures=0),
+        make_agent_run(agent_run_id="r4", task_id="t4", test_failures=0),
+    )
+    calls = tuple(
+        make_call(call_id=f"c{i}", task_id=f"t{i}", agent_run_id=f"r{i}", **tokens(1_000_000))
+        for i in range(5)
+    )
+    save(store, make_batch(tasks=tasks, agent_runs=runs, calls=calls))
+
+    (found,) = rule(store, "rework_rate", Thresholds())
+
+    assert found.saving_usd is None
+    assert found.evidence == {
+        "rework_tasks": 2,
+        "total_tasks": 5,
+        "rework_rate_pct": "40",
+        "cost_usd": "4.000000000",
+        "total_cost_usd": "10.000000000",
+    }
+    assert found.title == "2 of 5 tasks (40%) needed rework, costing $4.00"
+    assert "first attempt" in found.action
+
+
+def test_rework_rate_stays_quiet_below_threshold_or_too_few_tasks(store: Store) -> None:
+    tasks = tuple(make_task(task_id=f"t{i}", seq_in_session=i, retries=1 if i == 0 else 0) for i in range(5))
+    runs = tuple(make_agent_run(agent_run_id=f"r{i}", task_id=f"t{i}") for i in range(5))
+    calls = tuple(
+        make_call(call_id=f"c{i}", task_id=f"t{i}", agent_run_id=f"r{i}", **tokens(1_000_000))
+        for i in range(5)
+    )
+    save(store, make_batch(tasks=tasks, agent_runs=runs, calls=calls))
+
+    # 1/5 = 20% < 25% default threshold
+    assert rule(store, "rework_rate", Thresholds()) == []
+    # Too few tasks when min_tasks_for_rework=6
+    assert rule(store, "rework_rate", Thresholds(min_tasks_for_rework=6, rework_rate_pct=Decimal(10))) == []
+
+
+def test_model_routing_roi_detects_frontier_read_only_subagents(store: Store) -> None:
+    runs = (
+        make_agent_run(agent_run_id="r-rev", agent_type="code-reviewer", files_touched=0),
+        make_agent_run(agent_run_id="r-arch", agent_type="architect", files_touched=0),
+        make_agent_run(agent_run_id="r-main", agent_type="main", files_touched=0),
+        make_agent_run(agent_run_id="r-edit", agent_type="code-implementer", files_touched=2),
+        make_agent_run(agent_run_id="r-sonnet", agent_type="explorer", files_touched=0),
+        make_agent_run(agent_run_id="r-flash", agent_type="planner", files_touched=0),
+    )
+    calls = (
+        # Included: 2 Opus calls on read-only code-reviewer -> 2 * $4 = $8
+        make_call(call_id="c1", agent_run_id="r-rev", **{**tokens(1_000_000), "model": "claude-opus-5-5"}),
+        make_call(call_id="c2", agent_run_id="r-rev", **{**tokens(1_000_000), "model": "claude-opus-5-5"}),
+        # Included: 1 Gemini Pro call on read-only architect -> 100k tokens * $2/MTok = $0.20
+        make_call(call_id="c3", agent_run_id="r-arch", **{**tokens(100_000), "model": "gemini-3.1-pro-preview"}),
+        # Ignored: main agent on Opus
+        make_call(call_id="c4", agent_run_id="r-main", **{**tokens(1_000_000), "model": "claude-opus-5-5"}),
+        # Ignored: file-editing subagent on Opus
+        make_call(call_id="c5", agent_run_id="r-edit", **{**tokens(1_000_000), "model": "claude-opus-5-5"}),
+        # Ignored: non-frontier Sonnet on read-only subagent
+        make_call(call_id="c6", agent_run_id="r-sonnet", **{**tokens(1_000_000), "model": "claude-sonnet-5-5"}),
+        # Ignored: non-frontier Gemini Flash on read-only subagent
+        make_call(call_id="c7", agent_run_id="r-flash", **{**tokens(1_000_000), "model": "gemini-3-flash-preview"}),
+    )
+    save(store, make_batch(agent_runs=runs, calls=calls))
+
+    (found,) = rule(store, "model_routing_roi", Thresholds(min_routing_calls=3, min_routing_cost_usd=Decimal("1.00")))
+
+    assert found.saving_usd is None
+    assert found.evidence == {
+        "runs": 2,
+        "calls": 3,
+        "cost_usd": "8.200000000",
+        "top_agent": "code-reviewer",
+    }
+    assert found.title == "2 read-only subagent run(s) (3 calls) used frontier models and cost $8.20"
+    assert "code-reviewer" in found.action
+
+
+def test_model_routing_roi_stays_quiet_below_thresholds(store: Store) -> None:
+    run = make_agent_run(agent_run_id="r-rev", agent_type="code-reviewer", files_touched=0)
+    calls = (
+        make_call(call_id="c1", agent_run_id="r-rev", **{**tokens(100_000), "model": "claude-opus-5-5"}),
+    )
+    save(store, make_batch(agent_runs=(run,), calls=calls))
+
+    # Below min_routing_calls=20
+    assert rule(store, "model_routing_roi", Thresholds()) == []
+    # Above min_routing_calls=1 but below min_routing_cost_usd=$1.00 ($0.40)
+    assert rule(store, "model_routing_roi", Thresholds(min_routing_calls=1, min_routing_cost_usd=Decimal("1.00"))) == []

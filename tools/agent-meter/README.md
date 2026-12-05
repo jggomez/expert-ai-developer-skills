@@ -428,7 +428,8 @@ Most read commands accept `--json`.
 | `last` | Last session summary | `--project P`, `--json` |
 | `tasks` | Per-task rollups with subagents | `--last [N]`, `--session S`, `--project P`, `--tag T`, `--since D`, `--json` |
 | `app` | Desktop app in English or Spanish: live spending, history by day, month, project and session, insights, budgets and diagnostics (needs the `app` extra) | — |
-| `insights` | Where to cut spending: fixed rules, measured facts and estimated savings | `--days N`, `--as-of YYYY-MM-DD`, `--project P`, `--json` |
+| `insights` | Where to cut spending and rework: fixed rules (incl. `rework_rate`, `model_routing_roi`), measured facts and estimated savings | `--days N`, `--as-of YYYY-MM-DD`, `--project P`, `--json` |
+| `readiness` | Delegation readiness score per project (`pair`, `supervised`, `delegate`) from first-pass, rework cost and tested-edit rates | `--days N`, `--as-of YYYY-MM-DD`, `--project P`, `--json` |
 | `statusline` | One line for the Claude Code status bar; reads its JSON from stdin | — |
 | `budget` | Spending against your limits, month-end forecast and plan value | `--as-of YYYY-MM-DD`, `--json` |
 | `report` | HTML report | `--open`, `--out F`, `--month YYYY-MM`, `--from D --to D`, `--project P`, `--client C` |

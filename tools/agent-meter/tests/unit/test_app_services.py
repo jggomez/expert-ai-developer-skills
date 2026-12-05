@@ -14,13 +14,22 @@ from agent_meter.app.services import AppApi
 from agent_meter.app.watcher import TranscriptWatcher, signature, watched_folders
 from agent_meter.config import load_config
 from agent_meter.locking import store_lock
-from agent_meter.model import Host
+from agent_meter.model import Host, UnitBatch
 from agent_meter.paths import AppHome
 from agent_meter.pricing import load_pricing
 from agent_meter.project_resolver import ProjectsConfig
 from agent_meter.setup import settings_merge
 from agent_meter.store import Store
-from tests.fixtures.records import make_batch, make_project, ts
+from tests.fixtures.records import (
+    make_agent_run,
+    make_batch,
+    make_call,
+    make_project,
+    make_session,
+    make_task,
+    make_unit,
+    ts,
+)
 
 NOW = ts(600) + timedelta(minutes=5)
 
@@ -344,3 +353,166 @@ def test_insights_suggest_only_known_actions(home: AppHome) -> None:
 
     for action_id, value in _INSIGHT_ACTIONS.values():
         assert value in ACTIONS[action_id].values
+
+
+def test_readiness_returns_json_safe_project_scores(home: AppHome) -> None:
+    data = api(home).readiness(days=30)
+    clamped = api(home).readiness(days=0, project_id="git:0123456789abcdef")
+    other = api(home).readiness(days=30, project_id="git:ffffffffffffffff")
+
+    assert json.loads(json.dumps(data)) == data
+    assert data["to"] == "2026-10-16"
+    assert data["from"] == "2026-09-17"
+    (proj,) = data["projects"]
+    assert proj["project_id"] == "git:0123456789abcdef"
+    assert proj["display_name"] == "demo-repo"
+    assert proj["level"] == "insufficient_data"
+    assert proj["tasks"] == 1
+    assert clamped["from"] == clamped["to"] == "2026-10-16"
+    assert len(clamped["projects"]) == 1
+    assert other["projects"] == []
+
+
+def test_changes_effect_reports_first_pass_pct_cost_delta_and_window_days(
+    home: AppHome, claude_settings: Path
+) -> None:
+    change_time = NOW + timedelta(days=10)  # 2026-10-26 (excludes base fixture on 2026-10-16)
+
+    def _task_batch(
+        idx: int, day_offset: int, *, retries: int, test_failures: int, input_tokens: int, output_tokens: int
+    ) -> UnitBatch:
+        sid = f"eff-s-{idx}"
+        tid = f"claude-code:eff-t-{idx}"
+        rid = f"{tid}:main"
+        started = change_time + timedelta(days=day_offset)
+        ended = started + timedelta(minutes=5)
+        return make_batch(
+            unit=make_unit(unit_id=sid),
+            sessions=(make_session(session_id=sid, started_at=started, ended_at=ended),),
+            tasks=(
+                make_task(
+                    task_id=tid,
+                    session_id=sid,
+                    started_at=started,
+                    ended_at=ended,
+                    retries=retries,
+                ),
+            ),
+            agent_runs=(
+                make_agent_run(
+                    agent_run_id=rid,
+                    task_id=tid,
+                    session_id=sid,
+                    started_at=started,
+                    ended_at=ended,
+                    test_failures=test_failures,
+                ),
+            ),
+            calls=(
+                make_call(
+                    call_id=f"claude-code:eff-c-{idx}",
+                    session_id=sid,
+                    task_id=tid,
+                    agent_run_id=rid,
+                    ts=started + timedelta(seconds=10),
+                    input_tokens=input_tokens,
+                    output_tokens=output_tokens,
+                    cache_write_5m_tokens=0,
+                    cache_read_tokens=0,
+                ),
+            ),
+            tool_uses=(),
+        )
+
+    batches = [
+        # Before window (change_time - 3..-1 days): 5 tasks, 3 first-pass (60%), 2x cost
+        _task_batch(1, -3, retries=0, test_failures=0, input_tokens=20_000, output_tokens=4_000),
+        _task_batch(2, -3, retries=0, test_failures=2, input_tokens=20_000, output_tokens=4_000),
+        _task_batch(3, -2, retries=0, test_failures=0, input_tokens=20_000, output_tokens=4_000),
+        _task_batch(4, -2, retries=1, test_failures=0, input_tokens=20_000, output_tokens=4_000),
+        _task_batch(5, -1, retries=0, test_failures=5, input_tokens=20_000, output_tokens=4_000),
+        # After window (change_time + 1..3 days): 5 tasks, 4 first-pass (80%), 1x cost (-50%)
+        _task_batch(6, 1, retries=0, test_failures=0, input_tokens=10_000, output_tokens=2_000),
+        _task_batch(7, 1, retries=0, test_failures=0, input_tokens=10_000, output_tokens=2_000),
+        _task_batch(8, 2, retries=0, test_failures=0, input_tokens=10_000, output_tokens=2_000),
+        _task_batch(9, 2, retries=0, test_failures=1, input_tokens=10_000, output_tokens=2_000),
+        _task_batch(10, 3, retries=1, test_failures=0, input_tokens=10_000, output_tokens=2_000),
+    ]
+    with Store.open(home, read_only=False, lock_timeout_s=1.0) as opened:
+        opened.apply_batches(batches)
+
+    app_at_change = api(home, change_time)
+    plan = app_at_change.preview("claude.model", "sonnet")
+    assert app_at_change.apply_action("claude.model", "sonnet", plan["before_sha256"])["ok"] is True
+
+    # Rewrite applied_at to change_time so the before/after windows align deterministically
+    changes_path = home.root / "changes.json"
+    saved = json.loads(changes_path.read_text(encoding="utf-8"))
+    saved[0]["applied_at"] = change_time.isoformat()
+    changes_path.write_text(json.dumps(saved), encoding="utf-8")
+
+    (change,) = api(home, change_time + timedelta(days=5)).changes()["changes"]
+    effect = change["effect"]
+
+    assert effect["enough"] is True
+    assert effect["tasks_after"] == 5
+    assert effect["window_days"] == 7
+    assert effect["cost_delta_pct"] == "-50"
+    assert effect["before"]["first_pass_pct"] == "60"
+    assert effect["after"]["first_pass_pct"] == "80"
+    assert "cost_per_task" in effect["before"] and "retries_per_task" in effect["before"]
+    assert "cost_per_task" in effect["after"] and "retries_per_task" in effect["after"]
+
+
+def test_changes_effect_cost_delta_pct_is_none_when_before_cost_is_zero(
+    home: AppHome, claude_settings: Path
+) -> None:
+    change_time = NOW + timedelta(days=10)  # 2026-10-26
+
+    def _zero_or_paid(idx: int, day_offset: int, *, tokens: int) -> UnitBatch:
+        sid = f"zero-s-{idx}"
+        tid = f"claude-code:zero-t-{idx}"
+        rid = f"{tid}:main"
+        started = change_time + timedelta(days=day_offset)
+        ended = started + timedelta(minutes=5)
+        return make_batch(
+            unit=make_unit(unit_id=sid),
+            sessions=(make_session(session_id=sid, started_at=started, ended_at=ended),),
+            tasks=(make_task(task_id=tid, session_id=sid, started_at=started, ended_at=ended, retries=0),),
+            agent_runs=(make_agent_run(agent_run_id=rid, task_id=tid, session_id=sid, started_at=started, ended_at=ended),),
+            calls=(
+                make_call(
+                    call_id=f"claude-code:zero-c-{idx}",
+                    session_id=sid,
+                    task_id=tid,
+                    agent_run_id=rid,
+                    ts=started + timedelta(seconds=10),
+                    input_tokens=tokens,
+                    output_tokens=0,
+                    cache_write_5m_tokens=0,
+                    cache_read_tokens=0,
+                ),
+            ),
+            tool_uses=(),
+        )
+
+    batches = [
+        _zero_or_paid(1, -2, tokens=0),
+        *(_zero_or_paid(i, 1, tokens=10_000) for i in range(2, 7)),
+    ]
+    with Store.open(home, read_only=False, lock_timeout_s=1.0) as opened:
+        opened.apply_batches(batches)
+
+    app_at_change = api(home, change_time)
+    plan = app_at_change.preview("claude.model", "sonnet")
+    assert app_at_change.apply_action("claude.model", "sonnet", plan["before_sha256"])["ok"] is True
+
+    changes_path = home.root / "changes.json"
+    saved = json.loads(changes_path.read_text(encoding="utf-8"))
+    saved[0]["applied_at"] = change_time.isoformat()
+    changes_path.write_text(json.dumps(saved), encoding="utf-8")
+
+    (change,) = api(home, change_time + timedelta(days=5)).changes()["changes"]
+    assert change["effect"]["enough"] is True
+    assert change["effect"]["cost_delta_pct"] is None
+

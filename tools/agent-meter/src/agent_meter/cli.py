@@ -302,6 +302,28 @@ def _cmd_insights(ctx: Ctx, ns: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _cmd_readiness(ctx: Ctx, ns: argparse.Namespace) -> int:
+    from zoneinfo import ZoneInfo
+
+    from agent_meter.readiness import (
+        ReadinessThresholds,
+        build_readiness,
+        readiness_document,
+        render_readiness,
+    )
+
+    if ns.days < 1:
+        raise UsageError("--days must be at least 1")
+    as_of = _date(ns.as_of, "--as-of") or datetime.now(ZoneInfo(ctx.cfg.timezone)).date()
+    with _reader(ctx) as store:
+        project = _resolve_project(store, ns.project) if ns.project else None
+        report = build_readiness(
+            store, as_of=as_of, project_id=project, limits=ReadinessThresholds(window_days=ns.days)
+        )
+    print(json.dumps(readiness_document(report), indent=2, sort_keys=True) if ns.json else render_readiness(report))
+    return EXIT_OK
+
+
 def _cmd_statusline(ctx: Ctx, _ns: argparse.Namespace) -> int:
     from agent_meter.statusline import render_statusline
 
@@ -517,6 +539,13 @@ def _add_ingest_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser
     p.add_argument("--as-of", help="last day of the period, YYYY-MM-DD; repeats a past result exactly")
     _json_flag(p)
     p.set_defaults(handler=_cmd_insights)
+
+    p = sub.add_parser("readiness", help="delegation readiness score per project (pair / supervised / delegate)")
+    p.add_argument("--project")
+    p.add_argument("--days", type=int, default=30, help="period length (default 30)")
+    p.add_argument("--as-of", help="last day of the period, YYYY-MM-DD; repeats a past result exactly")
+    _json_flag(p)
+    p.set_defaults(handler=_cmd_readiness)
 
     p = sub.add_parser("app", help="open the desktop app")
     p.set_defaults(handler=_cmd_app)

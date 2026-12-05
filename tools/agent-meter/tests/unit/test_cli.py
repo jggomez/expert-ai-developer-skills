@@ -472,3 +472,33 @@ def test_doctor_warns_when_scheduled_collects_stopped() -> None:
     check = doctor._scheduler_check("loaded", (now - timedelta(hours=3)).isoformat(), now)
 
     assert check["status"] == "WARN"
+
+
+def test_readiness_plain_json_filters_and_usage_errors(home: AppHome, capsys: pytest.CaptureFixture[str]) -> None:
+    collected(capsys)
+
+    plain_code, plain_out, _ = run(capsys, "readiness", "--as-of", "2026-10-16")
+    json_code, json_out, _ = run(capsys, "readiness", "--as-of", "2026-10-16", "--json")
+    scoped_code, scoped_out, _ = run(
+        capsys, "readiness", "--as-of", "2026-10-16", "--project", "demo-repo", "--days", "7", "--json"
+    )
+    bad_days = run(capsys, "readiness", "--days", "0")
+    neg_days = run(capsys, "readiness", "--days", "-3")
+    bad_date = run(capsys, "readiness", "--as-of", "2026-13-40")
+
+    assert plain_code == 0 and "Delegation readiness" in plain_out and "demo-repo" in plain_out
+    assert json_code == 0
+    doc = json.loads(json_out)
+    assert doc["from"] == "2026-09-17" and doc["to"] == "2026-10-16"
+    assert any(p["display_name"] == "demo-repo" for p in doc["projects"])
+    assert CANARY not in plain_out and CANARY not in json_out
+
+    assert scoped_code == 0
+    scoped = json.loads(scoped_out)
+    assert scoped["from"] == "2026-10-10" and scoped["to"] == "2026-10-16"
+    assert [p["display_name"] for p in scoped["projects"]] == ["demo-repo"]
+
+    assert bad_days[0] == 2 and "--days" in bad_days[2]
+    assert neg_days[0] == 2 and "--days" in neg_days[2]
+    assert bad_date[0] == 2
+

@@ -43,6 +43,11 @@ from agent_meter.notify import notify
 from agent_meter.paths import AppHome, atomic_write_text
 from agent_meter.project_admin import save_project_override
 from agent_meter.project_resolver import ProjectsConfigError
+from agent_meter.readiness import (
+    ReadinessThresholds,
+    build_readiness,
+    readiness_document,
+)
 from agent_meter.setup import actuators, auto_rules
 from agent_meter.setup.actuators import ActuatorError
 from agent_meter.store import Store
@@ -73,7 +78,11 @@ WHERE host = 'antigravity-cli' AND model_label IS NOT NULL AND local_date >= ?
 GROUP BY model_label ORDER BY calls DESC, model_label
 """
 _EFFECT_SQL: Final = """
-SELECT COUNT(*) AS tasks, AVG(cost_usd) AS cost_per_task, AVG(retries) AS retries_per_task FROM v_tasks
+SELECT COUNT(*) AS tasks,
+       AVG(cost_usd) AS cost_per_task,
+       AVG(retries) AS retries_per_task,
+       COUNT(*) FILTER (WHERE retries = 0 AND test_failures < 5) AS first_pass_tasks
+FROM v_tasks
 WHERE host LIKE ? AND local_date BETWEEN ? AND ? AND cost_usd IS NOT NULL
 """
 OBSERVED_DAYS: Final = 30
@@ -192,6 +201,16 @@ class AppApi:
             item["suggestion"] = _INSIGHT_ACTIONS.get(item["rule"])
         return localized
 
+    def readiness(self, days: int = 30, project_id: str | None = None) -> dict[str, Any]:
+        window = max(int(days), 1)
+        project = project_id or None
+
+        def read(store: Store, cfg: Config) -> dict[str, Any]:
+            limits = ReadinessThresholds(window_days=window)
+            return readiness_document(build_readiness(store, as_of=self._today(cfg), project_id=project, limits=limits))
+
+        return self._with_store(f"readiness:{window}:{project}", read)
+
     def settings(self) -> dict[str, Any]:
         from agent_meter.cli import Ctx
         from agent_meter.cli_commands.doctor import _doctor_checks
@@ -282,9 +301,31 @@ class AppApi:
 
         def figures(row: dict[str, object]) -> dict[str, str]:
             cost = Decimal(str(row["cost_per_task"])).quantize(Decimal("0.01"))
-            return {"cost_per_task": str(cost), "retries_per_task": f"{float(str(row['retries_per_task'])):.2f}"}
+            total = int(str(row["tasks"] or 0))
+            first_pass = int(str(row["first_pass_tasks"] or 0))
+            first_pass_pct = (Decimal(first_pass) * 100 / Decimal(total)).quantize(Decimal("1"))
+            return {
+                "cost_per_task": str(cost),
+                "retries_per_task": f"{float(str(row['retries_per_task'])):.2f}",
+                "first_pass_pct": str(first_pass_pct),
+            }
 
-        return {"enough": True, "tasks_after": tasks, "before": figures(before), "after": figures(after)}
+        before_cost = Decimal(str(before["cost_per_task"]))
+        after_cost = Decimal(str(after["cost_per_task"]))
+        if before_cost == 0:
+            cost_delta_pct: str | None = None
+        else:
+            delta = ((after_cost - before_cost) * 100 / before_cost).quantize(Decimal("1"))
+            cost_delta_pct = str(Decimal(0) if delta == 0 else delta)
+
+        return {
+            "enough": True,
+            "tasks_after": tasks,
+            "window_days": EFFECT_DAYS,
+            "cost_delta_pct": cost_delta_pct,
+            "before": figures(before),
+            "after": figures(after),
+        }
 
     def projects(self) -> dict[str, Any]:
         return self._with_store("projects", lambda store, _cfg: load_projects(store))

@@ -92,6 +92,39 @@ FROM v_agent_runs r JOIN v_tasks t ON t.task_id = r.task_id
 WHERE {scope} AND r.agent_type ILIKE '%implementer%'
 """
 
+_REWORK_RATE_SQL: Final = """
+WITH scoped AS (
+  SELECT retries, test_failures, cost_usd
+  FROM v_tasks
+  WHERE {scope} AND cost_usd IS NOT NULL
+)
+SELECT COUNT(*) AS total_tasks,
+       COUNT(*) FILTER (WHERE retries > 0 OR test_failures >= ?) AS rework_tasks,
+       SUM(cost_usd) AS total_cost_usd,
+       SUM(cost_usd) FILTER (WHERE retries > 0 OR test_failures >= ?) AS rework_cost_usd
+FROM scoped
+"""
+
+_MODEL_ROUTING_ROI_SQL: Final = """
+SELECT r.agent_type,
+       COUNT(DISTINCT r.agent_run_id) AS runs,
+       COUNT(*) AS calls,
+       SUM(c.cost_usd) AS cost_usd
+FROM v_calls c
+JOIN v_agent_runs r ON r.agent_run_id = c.agent_run_id
+JOIN v_tasks t ON t.task_id = r.task_id
+WHERE {scope}
+  AND NOT c.unpriced
+  AND r.agent_type <> 'main'
+  AND r.files_touched = 0
+  AND (
+    LOWER(c.priced_model) LIKE '%opus%'
+    OR (LOWER(c.priced_model) LIKE '%pro%' AND LOWER(c.priced_model) NOT LIKE '%flash%')
+  )
+GROUP BY r.agent_type
+ORDER BY cost_usd DESC, r.agent_type
+"""
+
 _TASKS_SQL: Final = """
 SELECT task_id, cost_usd, calls, agent_runs, retries, test_failures FROM v_tasks
 WHERE {scope} AND cost_usd IS NOT NULL ORDER BY cost_usd DESC, task_id
@@ -129,6 +162,10 @@ class Thresholds:
     red_loop_failures: int = 5
     min_red_loops: int = 3
     min_untested_runs: int = 3
+    min_tasks_for_rework: int = 5
+    rework_rate_pct: Decimal = Decimal(25)
+    min_routing_calls: int = 20
+    min_routing_cost_usd: Decimal = Decimal("1.00")
 
 
 @dataclass(frozen=True, slots=True)
@@ -381,9 +418,56 @@ def _model_what_if(store: ViewSource, scope: _Scope, _limits: Thresholds) -> lis
     return found
 
 
+def _rework_rate(store: ViewSource, scope: _Scope, limits: Thresholds) -> list[Insight]:
+    sql = _REWORK_RATE_SQL.format(scope=scope.where())
+    row = store.query(sql, [*scope.params, limits.red_loop_failures, limits.red_loop_failures])[0]
+    total_tasks = int(str(row["total_tasks"] or 0))
+    rework_tasks = int(str(row["rework_tasks"] or 0))
+    if total_tasks < limits.min_tasks_for_rework or rework_tasks == 0:
+        return []
+    rate_pct = (Decimal(rework_tasks) * 100 / Decimal(total_tasks)).quantize(Decimal("1"))
+    if rate_pct < limits.rework_rate_pct:
+        return []
+    total_cost = _money(row["total_cost_usd"])
+    rework_cost = _money(row["rework_cost_usd"])
+    return [Insight(
+        rule="rework_rate",
+        title=f"{rework_tasks} of {total_tasks} tasks ({rate_pct}%) needed rework, costing {_usd(rework_cost)}",
+        action="Tighten acceptance criteria and automated checks so tasks pass on the first attempt.",
+        evidence={"rework_tasks": rework_tasks, "total_tasks": total_tasks, "rework_rate_pct": str(rate_pct),
+                  "cost_usd": str(rework_cost), "total_cost_usd": str(total_cost)},
+        saving_usd=None,
+        saving_basis="No estimate: this shows the cost of tasks with retries or red test loops; "
+                     "the avoidable share depends on task clarity.",
+        query=sql,
+    )]
+
+
+def _model_routing_roi(store: ViewSource, scope: _Scope, limits: Thresholds) -> list[Insight]:
+    sql = _MODEL_ROUTING_ROI_SQL.format(scope=scope.where("t."))
+    rows = store.query(sql, scope.params)
+    if not rows:
+        return []
+    total_calls = sum(int(str(r["calls"])) for r in rows)
+    total_runs = sum(int(str(r["runs"])) for r in rows)
+    total_cost = sum((_money(r["cost_usd"]) for r in rows), ZERO)
+    if total_calls < limits.min_routing_calls or total_cost < limits.min_routing_cost_usd:
+        return []
+    top_agent = str(rows[0]["agent_type"])
+    return [Insight(
+        rule="model_routing_roi",
+        title=f"{total_runs} read-only subagent run(s) ({total_calls:,} calls) used frontier models and cost {_usd(total_cost)}",
+        action=f"Route read-only or review roles (starting with {top_agent}) to a faster, lower-cost tier.",
+        evidence={"runs": total_runs, "calls": total_calls, "cost_usd": str(total_cost), "top_agent": top_agent},
+        saving_usd=None,
+        saving_basis="No estimate: compares tier usage on read-only runs; actual savings depend on the replacement model.",
+        query=sql,
+    )]
+
+
 _RULES: Final[tuple[Callable[[ViewSource, _Scope, Thresholds], list[Insight]], ...]] = (
     _long_sessions, _stale_cache, _repeated_implementers, _expensive_agents, _outlier_tasks, _model_what_if,
-    _red_test_loops, _untested_implementers,
+    _red_test_loops, _untested_implementers, _rework_rate, _model_routing_roi,
 )
 
 
