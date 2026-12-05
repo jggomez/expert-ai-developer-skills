@@ -233,3 +233,164 @@ def test_many_areas_are_drawn_top_down():
 
     # Assert
     assert graph.startswith("flowchart TD")
+
+
+def test_inline_comment_renders_suggestion_block_preserving_indentation_for_high_confidence():
+    # Arrange
+    item = finding(
+        confidence="high",
+        proposed_fix="Batch the query",
+        suggested_code="\n    return db.fetch_all(ids)\n",
+    )
+
+    # Act
+    body = format_inline_comment(item)
+
+    # Assert
+    assert "**Proposed fix**" in body
+    assert "```suggestion\n    return db.fetch_all(ids)\n```" in body
+
+
+@pytest.mark.parametrize("confidence", ["medium", "low"])
+def test_inline_comment_skips_suggestion_for_non_high_confidence_and_falls_back(confidence: str):
+    # Arrange
+    item = finding(confidence=confidence, proposed_fix="", suggested_code="    return safe(x)")
+
+    # Act
+    body = format_inline_comment(item)
+
+    # Assert
+    assert "```suggestion" not in body
+    assert "**Proposed fix**" in body
+    assert "return safe(x)" in body
+
+
+def test_inline_comment_skips_duplicate_fallback_when_proposed_fix_exists():
+    # Arrange
+    item = finding(confidence="medium", proposed_fix="Use safe helper", suggested_code="    return safe(x)")
+
+    # Act
+    body = format_inline_comment(item)
+
+    # Assert
+    assert "```suggestion" not in body
+    assert body.count("**Proposed fix**") == 1
+
+
+@pytest.mark.parametrize(
+    ("unsafe_code", "must_not_contain", "must_contain"),
+    [
+        ("x = 1\n```\n<script>alert(1)</script>", "```suggestion", "````"),
+        ("token = 'ghp_" + "a" * 36 + "'", "ghp_", "[redacted]"),
+        ("\n".join(f"line_{i} = {i}" for i in range(6)), "```suggestion", "line_5 = 5"),
+        ("x = '" + "a" * 500 + "'", "```suggestion", "a" * 20),
+        ("x = 1\x00", "```suggestion", "x = 1"),
+    ],
+)
+def test_inline_comment_rejects_unsafe_or_oversized_suggestions(
+    unsafe_code: str, must_not_contain: str, must_contain: str
+):
+    # Arrange
+    item = finding(confidence="high", proposed_fix="", suggested_code=unsafe_code)
+
+    # Act
+    body = format_inline_comment(item)
+
+    # Assert
+    assert "```suggestion" not in body
+    assert must_not_contain not in body
+    assert "**Proposed fix**" in body
+    assert must_contain in body
+
+
+def test_inline_comment_sanitizes_prevent_with():
+    # Arrange
+    item = finding(prevent_with="Add a linter check <script>alert(1)</script> @octocat ghp_" + "a" * 36)
+
+    # Act
+    body = format_inline_comment(item)
+
+    # Assert
+    assert "**Prevent with**:" in body
+    assert "<script>" not in body
+    assert "@octocat" not in body
+    assert "ghp_" not in body
+    assert "[redacted]" in body
+
+
+def test_inline_comment_omits_prevent_with_when_empty():
+    # Arrange
+    item = finding(prevent_with="   ")
+
+    # Act
+    body = format_inline_comment(item)
+
+    # Assert
+    assert "**Prevent with**" not in body
+
+
+def test_summary_renders_pr_health_only_when_warnings_exist():
+    # Arrange
+    from pr_reviewer.domain.models import PullRequestSummary
+    from pr_reviewer.domain.pr_health import PrHealthReport
+
+    base = _summary_outcome(None)
+    clean_health = PrHealthReport(total_files=2, added_lines=10, deleted_lines=2, warnings=())
+    warn_health = PrHealthReport(
+        total_files=40,
+        added_lines=900,
+        deleted_lines=100,
+        warnings=("PR touches 40 files; split it.", "Sensitive area <script>x</script> @octocat"),
+    )
+
+    # Act
+    clean_text = format_summary(ReviewOutcome(base.report, base.bundle, base.selection, pr_health=clean_health))
+    warn_text = format_summary(ReviewOutcome(base.report, base.bundle, base.selection, pr_health=warn_health))
+    with_summary = _summary_outcome(PullRequestSummary(overview="Changes auth."))
+    both_text = format_summary(
+        ReviewOutcome(with_summary.report, with_summary.bundle, with_summary.selection, pr_health=warn_health)
+    )
+
+    # Assert
+    assert "### PR health" not in clean_text
+    assert "### Findings" not in clean_text
+    assert "### PR health" in warn_text
+    assert "- ⚠️ PR touches 40 files; split it." in warn_text
+    assert "<script>" not in warn_text
+    assert "@octocat" not in warn_text
+    assert "### Findings" in warn_text
+    assert warn_text.index("### PR health") < warn_text.index("### Findings")
+    assert both_text.index("### What changed") < both_text.index("### PR health") < both_text.index("### Findings")
+
+
+def test_summary_renders_incremental_status_even_when_all_findings_resolved():
+    # Arrange
+    from pr_reviewer.domain.pr_health import IncrementalStatus
+
+    with_findings = _summary_outcome(None, findings=[finding(file="api/clients.py", line=1)])
+    all_resolved = _summary_outcome(None, findings=[])
+
+    # Act
+    open_text = format_summary(
+        ReviewOutcome(
+            with_findings.report,
+            with_findings.bundle,
+            with_findings.selection,
+            incremental=IncrementalStatus(resolved=2, still_open=1, new=1),
+        )
+    )
+    resolved_text = format_summary(
+        ReviewOutcome(
+            all_resolved.report,
+            all_resolved.bundle,
+            all_resolved.selection,
+            incremental=IncrementalStatus(resolved=3, still_open=0, new=0),
+        )
+    )
+    first_run_text = format_summary(all_resolved)
+
+    # Assert
+    assert "**Since last review**: ✅ 2 resolved · ⚠️ 1 still open · 🆕 1 new" in open_text
+    assert "**Since last review**: ✅ 3 resolved · ⚠️ 0 still open · 🆕 0 new" in resolved_text
+    assert "✅ No problems found in the reviewed code." in resolved_text
+    assert "**Since last review**" not in first_run_text

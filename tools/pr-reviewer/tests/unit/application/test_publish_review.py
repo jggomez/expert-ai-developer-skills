@@ -3,14 +3,21 @@
 from pr_reviewer.application.ports import ReviewOutcome
 from pr_reviewer.application.publish_review import publish_review
 from pr_reviewer.domain.findings import PublishOptions, fingerprint
-from pr_reviewer.domain.models import Finding
+from pr_reviewer.domain.models import Finding, PullRequestMeta
+from pr_reviewer.domain.pr_health import IncrementalStatus
 from support.builders import HEAD, bundle, finding, report
 
 
 class FakeGateway:
-    def __init__(self, posted: set[str] | None = None, accept_inline: bool = True):
+    def __init__(
+        self,
+        posted: set[str] | None = None,
+        accept_inline: bool = True,
+        meta: PullRequestMeta | None = None,
+    ):
         self.posted = posted or set()
         self.accept_inline = accept_inline
+        self.meta = meta
         self.inline_calls: list[tuple[str, list[Finding]]] = []
         self.summaries: list[ReviewOutcome] = []
 
@@ -21,6 +28,9 @@ class FakeGateway:
 
     def posted_fingerprints(self) -> set[str]:
         return self.posted
+
+    def pull_request_meta(self) -> PullRequestMeta | None:
+        return self.meta
 
     def post_inline_review(self, commit: str, findings: list[Finding]) -> bool:
         self.inline_calls.append((commit, findings))
@@ -103,3 +113,37 @@ def test_another_problem_nearby_is_still_posted():
 
     # Assert
     assert result.inline_posted == 1
+
+
+def test_outcome_includes_pr_health_and_incremental_status_on_repeat_run():
+    # Arrange
+    kept_existing = finding(line=10, title="Existing issue")
+    new_issue = finding(line=12, category="security", title="New issue")
+    gateway = FakeGateway(
+        posted={fingerprint(kept_existing), "resolved-previous-fp"},
+        meta=PullRequestMeta(title="Refactor orders", body="Cleans up queries."),
+    )
+
+    # Act
+    publish_review(gateway, report([kept_existing, new_issue]), bundle(), PublishOptions())
+
+    # Assert
+    outcome = gateway.summaries[0]
+    assert outcome.pr_health is not None
+    assert outcome.pr_health.total_files == 1
+    assert outcome.incremental == IncrementalStatus(resolved=1, still_open=1, new=1)
+
+
+def test_outcome_incremental_is_none_on_first_run_and_counts_new_even_when_inline_rejected():
+    # Arrange
+    first_gateway = FakeGateway()
+    repeat_rejected = FakeGateway(posted={"old-fp"}, accept_inline=False)
+
+    # Act
+    publish_review(first_gateway, report(), bundle(), PublishOptions())
+    publish_review(repeat_rejected, report(), bundle(), PublishOptions())
+
+    # Assert
+    assert first_gateway.summaries[0].incremental is None
+    assert repeat_rejected.summaries[0].inline_rejected is True
+    assert repeat_rejected.summaries[0].incremental == IncrementalStatus(resolved=1, still_open=0, new=1)

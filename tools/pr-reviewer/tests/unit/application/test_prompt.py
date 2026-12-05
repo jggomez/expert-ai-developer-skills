@@ -167,3 +167,13 @@ def test_summary_language_rejects_anything_but_a_language_code(language):
     # Act / Assert
     with pytest.raises(ValueError):
         summary_language(language, "true")
+
+
+def test_system_instructions_include_suggested_code_and_prevent_with_guidance():
+    # Act
+    text = system_instructions()
+
+    # Assert
+    assert "`suggested_code`" in text
+    assert "`prevent_with`" in text
+    assert "no triple backticks" in text.lower()

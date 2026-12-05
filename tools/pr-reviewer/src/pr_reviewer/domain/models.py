@@ -25,6 +25,23 @@ class Finding(BaseModel):
     title: str = Field(description="One short sentence naming the problem.")
     impact: str = Field(description="What gets slower, bigger or more expensive, and at what scale.")
     proposed_fix: str = Field(default="", description="Concrete change to make, as code when possible.")
+    suggested_code: str = Field(
+        default="",
+        description="Exact replacement for the target line when confidence is high; empty otherwise.",
+    )
+    prevent_with: str = Field(
+        default="",
+        description="One short generic engineering check (linter, type rule, static analyzer or test) to prevent this bug class.",
+    )
+
+
+class PullRequestMeta(BaseModel):
+    """Title and description metadata for a pull request."""
+
+    model_config = ConfigDict(frozen=True)
+
+    title: str = ""
+    body: str = ""
 
 
 class AreaChange(BaseModel):

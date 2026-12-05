@@ -77,6 +77,11 @@ change safely. Silence is a good result: return no findings when nothing matters
 - Skip micro-optimizations and speculation about scale the code will not plausibly reach.
 - Merge repeated instances of one problem into a single finding on the first occurrence.
 - Each finding must point to a line that exists in the diff.
+- Fill `suggested_code` ONLY when `confidence` is `high` and the fix cleanly replaces the exact target
+  line (at most 5 lines, no triple backticks); otherwise leave it empty.
+- For `critical` or `high` findings, fill `prevent_with` with one short generic check (linter rule,
+  type check, static analyzer or test) that prevents this class of bug from recurring; leave it empty
+  for `medium` or `low`.
 
 ## Severity
 

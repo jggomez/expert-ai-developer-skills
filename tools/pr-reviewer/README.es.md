@@ -60,7 +60,10 @@ revisión falla, el comentario de resumen explica por qué.
 
 Estas capturas son de una revisión real de un pull request de prueba, hecha con Gemini.
 
-Cada hallazgo es un comentario en la línea modificada, con su severidad, una explicación y una propuesta de corrección:
+Cada hallazgo es un comentario en la línea modificada, con su severidad, una explicación y una propuesta de
+corrección. Las correcciones de alta confianza incluyen un bloque nativo ```` ```suggestion ```` de GitHub que
+se puede aplicar en un clic (se omite si no es seguro), y los hallazgos críticos o altos pueden incluir una breve
+pista **Prevent with** para evitar antes ese mismo tipo de error:
 
 ![Comentario en línea que señala una inyección SQL y propone una consulta parametrizada](docs/images/inline-comment-sql-injection.png)
 
@@ -77,6 +80,11 @@ muestran qué parte llama a cuál, y el color marca el hallazgo más grave de es
 ![Comentario de resumen con la sección What changed: un resumen corto y un mapa de cambios de las áreas web, api y services, coloreadas por su hallazgo más grave](docs/images/summary-change-map.png)
 
 Usa `language: es` para escribir el resumen en español, o `summary: false` para omitirlo.
+
+Cuando un pull request es muy grande, toca áreas sensibles (auth, seguridad, facturación, migraciones o CI/infra)
+no mencionadas en el título o la descripción, o modifica archivos de interfaz sin evidencia visual en la
+descripción, el resumen añade una sección no bloqueante **PR health**. En las reejecuciones con `/review`, el
+resumen también muestra el progreso desde la revisión anterior (hallazgos resueltos, aún abiertos y nuevos).
 
 ## Qué revisa
 
@@ -201,7 +209,7 @@ fallar el build si se rompe esa regla.
 
 ```text
 src/pr_reviewer/
-├── domain/        Reglas sin I/O: análisis del diff, selección de archivos, hallazgos, disparadores, precios
+├── domain/        Reglas sin I/O: análisis del diff, selección de archivos, hallazgos, salud del PR, disparadores, precios
 ├── application/   Casos de uso (prepare_diff, run_review, publish_review), puertos, prompt, criterios
 ├── adapters/      Implementaciones de los puertos
 │   ├── git/          Lee diffs
