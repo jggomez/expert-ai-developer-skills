@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agent-meter"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local-first token, API-equivalent cost and latency metrics for Claude Code and Antigravity, per project, task and agent."
 readme = "README.md"
 requires-python = ">=3.11"

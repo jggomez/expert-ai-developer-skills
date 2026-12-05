@@ -359,7 +359,7 @@ export function kindLabel(lang, kind, n = 1) {
   return n === 1 ? one : many;
 }
 
-const RELEASE = `${REPO_URL}/releases/download/agent-meter-v0.1.0`;
+const RELEASE = `${REPO_URL}/releases/download/agent-meter-v0.2.0`;
 const TREE = `${REPO_URL}/blob/main`;
 
 /**
@@ -381,8 +381,8 @@ export const TOOLS = {
       { id: 'app-settings', name: { es: 'Ajustes', en: 'Settings' }, caption: { es: 'Idioma, presupuestos, hosts y modo local o en la nube.', en: 'Language, budgets, hosts and local or cloud mode.' } },
     ],
     downloads: [
-      { label: { es: 'Descargar para Mac', en: 'Download for Mac' }, detail: { es: 'Apple Silicon, .dmg', en: 'Apple Silicon, .dmg' }, href: `${RELEASE}/agent-meter-0.1.0-mac-arm64.dmg` },
-      { label: { es: 'Descargar para Windows', en: 'Download for Windows' }, detail: { es: 'Windows 10 y 11, .exe', en: 'Windows 10 and 11, .exe' }, href: `${RELEASE}/agent-meter-0.1.0-windows-x64.exe` },
+      { label: { es: 'Descargar para Mac', en: 'Download for Mac' }, detail: { es: 'Apple Silicon, .dmg', en: 'Apple Silicon, .dmg' }, href: `${RELEASE}/agent-meter-0.2.0-mac-arm64.dmg` },
+      { label: { es: 'Descargar para Windows', en: 'Download for Windows' }, detail: { es: 'Windows 10 y 11, .exe', en: 'Windows 10 and 11, .exe' }, href: `${RELEASE}/agent-meter-0.2.0-windows-x64.exe` },
     ],
     unsigned: {
       es: 'La app no está firmada. En Mac: Ajustes del Sistema, Privacidad y seguridad, “Abrir igualmente”. En Windows: “Más información” y “Ejecutar de todas formas”.',
