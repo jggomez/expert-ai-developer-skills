@@ -94,8 +94,8 @@ try {
   if (['main', 'master', 'develop', 'dev'].includes(activeBranch)) {
     deny(
       `[GRAPH GATE ERROR - PROTECTED BRANCH]: Active git branch is "${activeBranch}".\n` +
-      `Per Senior Dev policy, modifying application source code directly on base/protected branches is strictly prohibited.\n` +
-      `You MUST create and switch to a dedicated feature branch ('git checkout -b feat/<slug>') before modifying code.`
+      `Why: Modifying application source code directly on base/protected branches risks unreviewed changes on shared branches.\n` +
+      `Fix: Create and switch to a dedicated branch with \`git checkout -b feat/<slug>\` (or \`fix/<slug>\`) before modifying code.`
     );
   }
 } catch (e) {
@@ -109,8 +109,8 @@ const hasPlan = g.findPlan(workspaceRoot) !== null || g.isSmallEdit(toolName, to
 if (!hasPlan) {
   deny(
     `[GRAPH GATE ERROR - PLAN FIRST]: No plan was found in "${workspaceRoot}" (docs/<feature-name>/PLAN.md).\n` +
-    `Per the Loop Engineering lifecycle, you MUST create and structure "docs/<feature-name>/PLAN.md" ` +
-    `defining the tasks and subagent assignments before writing or editing application code.`
+    `Why: Multi-file or non-trivial code edits require an upfront plan detailing scope, tracks, and verification criteria.\n` +
+    `Fix: Create \`docs/<feature-name>/PLAN.md\` (<= 50 lines) defining the tasks and subagent assignments before writing or editing application code.`
   );
 }
 
@@ -130,7 +130,8 @@ if (transcriptPath && fs.existsSync(transcriptPath)) {
       deny(
         `[GRAPH INVARIANT VIOLATION - ORCHESTRATOR CODE PROHIBITION]:\n` +
         `As the Senior Developer Orchestrator, you are STRICTLY FORBIDDEN from modifying application source code (${basename}) directly.\n` +
-        `You MUST invoke the 'code-implementer' subagent via invoke_subagent to write or modify code.`
+        `Why: Orchestrators coordinate planning, delegation, and verification; worker subagents own TDD code changes.\n` +
+        `Fix: Delegate this edit to a worker subagent (e.g. \`code-implementer\` or \`flutter-implementer\`) via \`invoke_subagent\` with explicit Owned Files and a scoped test command.`
       );
     }
   } catch (err) {

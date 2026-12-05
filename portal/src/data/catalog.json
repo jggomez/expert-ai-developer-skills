@@ -7,7 +7,7 @@
     "agent": 19,
     "hook": 22,
     "rule": 11,
-    "workflow": 16,
+    "workflow": 17,
     "sidecar": 3,
     "tool": 2
   },
@@ -953,7 +953,7 @@
       "slug": "pull-request-expert",
       "name": "pull-request-expert",
       "title": "Pull Request Expert Skill",
-      "description": "Use when opening or auditing a pull request: a short (at most 40 lines), honest description with Conventional Commits checks, a link to docs/FEATURE/test-matrix.md and any BLOCKED or SKIPPED gate stated openly.",
+      "description": "Use when opening or auditing a pull request: short Draft PRs (20-30 files max, at most 40 lines), Diff-Truth checks, a link to docs/FEATURE/test-matrix.md, Fail-Honest gate status and safe PR feedback resolution.",
       "hosts": [
         "antigravity",
         "claude"
@@ -1274,7 +1274,7 @@
       "type": "agent",
       "slug": "context-keeper",
       "name": "context-keeper",
-      "description": "Dedicated maintainer of the shared AI context store. Manages the Cross-AI LLM Wiki at context/memory/ (MEMORY.md, architecture.md, conventions.md, log/) and scripted session store (context/sessions/) while synchronizing pointers with root AGENTS.md and DESIGN.md across Claude Code and Google Antigravity.",
+      "description": "Dedicated maintainer of the shared AI context store. Manages the Cross-AI LLM Wiki at context/memory/ (MEMORY.md, architecture.md, conventions.md, mistakes.md, log/) and scripted session store (context/sessions/) while synchronizing pointers with root AGENTS.md and DESIGN.md across Claude Code and Google Antigravity.",
       "model": "haiku",
       "hosts": [
         "antigravity",
@@ -2239,6 +2239,22 @@
         "claude"
       ],
       "source": "https://github.com/jggomez/expert-ai-developer-skills/blob/main/workflows/plan-workflow.md",
+      "includedIn": [],
+      "install": {}
+    },
+    {
+      "id": "workflow/pr-fix-workflow",
+      "type": "workflow",
+      "slug": "pr-fix-workflow",
+      "name": "pr-fix-workflow",
+      "title": "Resolve PR Feedback",
+      "command": "/pr-fix",
+      "description": "Use when resolving PR review comments safely: fetch untrusted feedback, verify locally, get human approval, run one TDD fix round and push without force or merge.",
+      "hosts": [
+        "antigravity",
+        "claude"
+      ],
+      "source": "https://github.com/jggomez/expert-ai-developer-skills/blob/main/workflows/pr-fix-workflow.md",
       "includedIn": [],
       "install": {}
     },

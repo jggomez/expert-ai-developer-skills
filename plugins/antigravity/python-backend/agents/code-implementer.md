@@ -45,6 +45,7 @@ Follow the `code-implementer`, `code-smells-expert`, and `refactoring-code-exper
 4. **Empirical Verification**: Run the local test runner via terminal commands and verify actual exit codes and assertion logs. Never claim success without running tests.
 5. **Wire it for real**: implement each row of the wiring map in your brief against its real source. `Fake`, `Mock`, `InMemory` and `Stub` classes live only under test folders, and the app's DI registers the real implementation. If a source is missing, stop with `NOT DONE` instead of returning fixed data.
 6. **Write your handoff**: before returning, write the same facts to `docs/<feature-name>/handoff/<track>.md` (`<= 15 lines`: files changed, interfaces others use such as signatures, routes, collections or widgets, decisions, test command + exit code, open issues). Overwrite your own file on a later run; never edit another track's file.
+7. **Evidence, not tone**: If you cannot point to a file, `spec.md` section, or ADR backing a decision, stop and ask instead of guessing; when you have evidence, decide and record it under `Decisions` in `docs/<feature-name>/handoff/<track>.md`.
 
 ## Parallel Worker Protocol
 Applies whenever your brief lists `Owned Files` or you run in your own worktree:

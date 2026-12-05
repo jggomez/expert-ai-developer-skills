@@ -1,0 +1,14 @@
+# Track 1B Handoff — PR Automation Scripts
+- Status: DONE
+- Files changed: `skills/pull-request-expert/scripts/{validate_pr_content.py,open_draft_pr.py,fetch_pr_comments.py}`, `tests/unit/{test_pr_automation.py,test_skills_scripts.py}`
+- Interfaces:
+  - `validate_pr_content.py`: `PRValidator(repo=None, base="main", max_files=30, warn_files=20)`; CLI `--repo --base --max-files --warn-files`
+  - `open_draft_pr.py`: `build_split_plan(files, max_per_pr=25)`, `build_pr_body(repo, base, feature_dir=None, allow_oversized=None)`; CLI `--repo --base --title --feature-dir --warn-files --max-files --allow-oversized --dry-run --create`
+  - `fetch_pr_comments.py`: `sanitize_untrusted_body(text) -> {body, stripped_ai_blocks, injection_flags}`, `parse_review_threads(payload, include_resolved=False)`; CLI `--repo --pr --include-resolved --json`
+- Decisions:
+  - Self-contained Python 3 stdlib-only scripts; zero coupling to external reviewer or metrics tools.
+  - Fail-Honest exit `2` (`BLOCKED:`) when `gh` is missing/unauthenticated or no PR exists; never calls `--force` or `gh pr merge`.
+  - `open_draft_pr.py` enforces `<= 40`-line Diff-Truth PR body and module-grouped `<= 25`-file Split Plan when `> 30` files.
+  - `fetch_pr_comments.py` strips `<details>`/heading AI prompt blocks, flags suspicious instructions, and tags all items `untrusted: true`.
+- Tests: `pytest tests/unit/test_pr_automation.py tests/unit/test_skills_scripts.py -q` -> `exit 0` (22 passed); `py_compile` -> `exit 0`
+- Open issues: None.

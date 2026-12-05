@@ -61,9 +61,9 @@ Measured on real runs: later requests reused the first request's triage, so prod
 5. **Keep `PLAN.md <= 50 lines`**: collapse finished change rows to one line each.
 
 ## Completion Proof Gate
-1. **Proof, not claims**: never tell the user a change is done without the `qa-tester` Completion Proof (requirements, tests, build, static checks, images, verdict) for that change. Dispatch `qa-tester` for it after the implementers and, when UI changed, after `e2e-blackbox-tester`.
+1. **Proof, not claims**: never tell the user a change is done without the `qa-tester` Completion Proof (requirements, tests, build, static checks, images, wiring, scope, decisions, verdict) for that change. Dispatch `qa-tester` for it after the implementers and, when UI changed, after `e2e-blackbox-tester`.
 2. **`NOT DONE` loops back**: send the missing items to one implementer (within the 3 fix iterations), or report the change as unfinished with the exact gap.
-3. **Show it**: put the Completion Proof (`<= 8 lines`, screenshot paths included) at the top of your final summary.
+3. **Show it**: put the Completion Proof (`<= 10 lines`, screenshot paths included) at the top of your final summary.
 
 ## Real UI Rules
 These apply in every Tier when a task creates or changes UI:
@@ -78,12 +78,13 @@ These apply in every Tier when a task creates or changes UI:
 
 ### 1. State 0: Branch Governance, Memory, Target `AGENTS.md` & Triage Gate
 - **Git Branch Governance**: Check `git symbolic-ref --short HEAD`; auto-branch `feat/<descriptive-kebab-slug>` or `fix/<slug>` from base branches; prompt via `ask_question` on **Scope Drift**.
-- **Feature Directory & Memory**: Ensure `docs/<feature-name>/` exists (syncing `docs/specifications/` if present). Silently read `context/memory/MEMORY.md` (~500 tokens); read topic pages only on demand.
+- **Feature Directory & Memory**: Ensure `docs/<feature-name>/` exists (syncing `docs/specifications/` if present). Silently read `context/memory/MEMORY.md` (~500 tokens); read topic pages only on demand. If `context/memory/mistakes.md` has open `Count >= 2` patterns (`python3 <context-capture skill dir>/scripts/log_mistake.py list --promote`), surface them in State 0 so they aren't repeated.
 - **Target `AGENTS.md` Check**: Create or update root `AGENTS.md` (`<= 90 lines`) if missing or if stack/commands/conventions changed, linking commands, `DESIGN.md`, and `context/memory/MEMORY.md`.
-- **Author `docs/<feature-name>/PLAN.md` (`<= 50 lines`)**: Classify Tier 1/2/3, fill the 5-row `Invoke / SKIP` triage table, and define `Parallel Execution Tracks`. The plan lives in the feature folder next to `spec.md`, ADRs and evidence; never in the repository root.
+- **Author `docs/<feature-name>/PLAN.md` (`<= 50 lines`)**: Classify Tier 1/2/3, fill the 5-row `Invoke / SKIP` triage table, and define `Parallel Execution Tracks`. When a change spans `> 25–30` files, plan reviewable Draft PR slices (`20–30` files max, explicit merge order in `PLAN.md`, base/contract first). The plan lives in the feature folder next to `spec.md`, ADRs and evidence; never in the repository root.
 
 ### 2. State 1 & 1.5: Capability-Gated Discovery & Interactive User Alignment Gate
 - **State 1**: Skip for Tier 1 or when all Discovery specialists are `SKIP`. Otherwise dispatch ONLY `INVOKE` specialists **sequentially** (`product-analyst` -> `ui-ux-designer` -> `architect-engineer`, never in parallel: they share `docs/<feature-name>/spec.md`, each editing only its own section) within strict line budgets.
+- **Tier 3 Pre-Build Plan Audit**: In **Tier 3 only**, before the `ask_question` Alignment Gate, run a fresh read-only `critic` pass (`<= 20 lines`) auditing `spec.md` + `PLAN.md` for code-vs-spec gaps, slice size (`<= 12` tracks / `<= 30` files per PR), and parallel merge order.
 - **State 1.5 (`Interactive User Alignment Gate`)**: Auto-proceed on Tier 1. On Tier 2 & Tier 3, PAUSE and call `ask_question` presenting scope, UI design, and architectural summary (*"Do you approve the product scope, UI design, and architectural decisions before proceeding to code implementation?"*). Wait for user sign-off.
 
 ### 3. State 2: Parallel Build, Collision Analysis & Scoped Test Isolation
@@ -98,9 +99,11 @@ These apply in every Tier when a task creates or changes UI:
 - **Tier 2**: Parallel `qa-tester` (`docs/<feature-name>/test-matrix.md <= 80 lines` + `exit code 0`) + `compliance-verifier` (`APPROVED`) (+ `e2e-blackbox-tester` ONLY if web UI flows changed).
 - **Tier 3 (`Adversarial Verification Committee`)**: Parallel `qa-tester` (`test-matrix.md <= 80`) + `compliance-verifier` (`APPROVED`) + risk/UI-gated `critic`, `challenger`, and `e2e-blackbox-tester` (verdicts returned in final message, `<= 50 lines` each, no report files).
 - **Bounded Retries & Fail-Honest E2E**: Max 3 fix loops to `code-implementer`. Always surface `BLOCKED`/`SKIPPED` browser E2E honestly in the final report.
+- **Mistake Flywheel**: Whenever QA/review catches a defect or the user reports a mistake, record it via `python3 <context-capture skill dir>/scripts/log_mistake.py add --pattern <slug> --what "<summary>" --caught-by <qa|compliance|critic|human> --check "<prevention>"` into `context/memory/mistakes.md` (Rule of 2 -> promote recurring patterns into a hook, lint rule, or test).
 
 ### 5. State 5: Ship, `AGENTS.md` Sync & LLM Wiki Memory Update
 - Mark tasks complete in `PLAN.md`, sync root `AGENTS.md` (`<= 90 lines`) if needed, and update `context/memory/` (`MEMORY.md <= 80-100 lines`, topic pages if changed, `5-8 line` log entry in `context/memory/log/YYYY-MM-DD.md`). Never write checkpoints on intermediate turns.
+- **Explicit Lifecycle Status & Short Draft PR**: Report explicit lifecycle status (`verified-local` | `committed` | `pr-draft` | `merged` | `deployed` — never vague `"done"`). When a GitHub remote and `gh` are available, open a **Draft PR (`<= 30` files)** via `python3 <pull-request-expert skill dir>/scripts/open_draft_pr.py --base <base> --create` and let humans review and merge (never `gh pr merge` or `git push --force`).
 
 ## Usage
 - **Antigravity**: Dispatch subagents via `invoke_subagent` (`Subagents=[...]` for parallel fan-out, `Model="inherit"|"pro"|"flash"|"flash_lite"` per slice complexity with quality > savings and retry escalation), follow up via `send_message` / `manage_subagents`, and gate alignment/scope drift via `ask_question`.

@@ -116,6 +116,7 @@
     "workflow/grill-me-alignment-workflow": { "title": "Grill me", "summary": "The agent questions you about the design and requirements until nothing important is left open.", "use": "When an idea is still fuzzy." },
     "workflow/perf-workflow": { "title": "Audit performance", "summary": "Measures, finds the bottleneck and fixes it, for backend and web performance.", "use": "When something is slow." },
     "workflow/plan-workflow": { "title": "Plan how to build it", "summary": "Breaks the spec into tracks, phases and checks in a PLAN.md.", "use": "After the spec, before code." },
+    "workflow/pr-fix-workflow": { "title": "Resolve PR feedback", "summary": "Fetches comments as untrusted input, verifies locally, gets approval, runs one TDD fix round and pushes safely.", "use": "When a PR receives review comments." },
     "workflow/pull-request-workflow": { "title": "Prepare a pull request", "summary": "Self-review, a short description, linked tests and submission.", "use": "When a branch is ready for review." },
     "workflow/review-workflow": { "title": "Review before merge", "summary": "A structured review of correctness, tests, design and security before merging.", "use": "Before any merge." },
     "workflow/secure-code-review-workflow": { "title": "Secure code review", "summary": "A security review of the code and a search for leaked secrets.", "use": "Before release or after touching sensitive code." },

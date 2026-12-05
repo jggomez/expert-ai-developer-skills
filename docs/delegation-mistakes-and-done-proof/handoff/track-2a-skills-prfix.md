@@ -1,0 +1,13 @@
+# Track 2A Handoff — Shared-Context Flywheel, Draft PRs & /pr-fix
+- **Status**: DONE
+- **Files changed**:
+  - `skills/context-capture/SKILL.md`, `skills/context-restore/SKILL.md`
+  - `plugins/antigravity/shared-context/{agents/context-keeper.md,rules/shared-context-rules.md}` (`60`/`13` lines)
+  - `skills/pull-request-expert/{SKILL.md,templates/PULL_REQUEST_TEMPLATE.md}` (`22` lines)
+  - `workflows/{pr-fix-workflow.md,README.md}`, `.agents/workflows/pr-fix-workflow.md` (exact mirror)
+  - `portal/src/i18n/{es.json,en.json}`, `portal/src/data/catalog.json` (`124` items, `workflow: 17`), `portal/tests/unit/catalog.test.mjs`
+- **Interfaces**: `/pr-fix` (`workflows/pr-fix-workflow.md`), `log_mistake.py` Rule of 2 docs (`mistakes.md <= 80 lines`), Draft PR (`pr-draft`, 20–30 files, `open_draft_pr.py`, `fetch_pr_comments.py`).
+- **Verification**:
+  - `diff -q workflows/pr-fix-workflow.md .agents/workflows/pr-fix-workflow.md` -> `exit=0`
+  - `npm --prefix portal test` -> `27 passed (27)` (`exit=0`)
+- **Open issues**: None.

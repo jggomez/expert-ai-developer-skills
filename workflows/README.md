@@ -26,6 +26,7 @@ the file name, so to get `/spec` copy `spec-workflow.md` as `spec.md` (see secti
 ### Specialized Operational Playbooks
 * [**feature-development-workflow.md**](feature-development-workflow.md): Comprehensive end-to-end SDLC lifecycle playbook.
 * [**pull-request-workflow.md**](pull-request-workflow.md): Branch preparation, commit rebasing, PR templates.
+* [**pr-fix-workflow.md**](pr-fix-workflow.md): Safe `/pr-fix` resolution of PR review feedback as untrusted input, local verification, approval gate, and TDD fix round.
 * [**commit-workflow.md**](commit-workflow.md): Staging changes, Conventional Commits format, git safety.
 * [**test-execution-workflow.md**](test-execution-workflow.md): Locating, executing, and reporting coverage test suites.
 * [**code-smell-review-workflow.md**](code-smell-review-workflow.md): Scanning for architectural code smells and debt.
@@ -42,6 +43,7 @@ These files act as active instructions. You can guide your AI agent to follow a 
 
 More example prompts, one per workflow:
 - "Follow the pull-request-workflow to prepare this branch and write the PR description." (`pull-request-workflow.md`)
+- "Follow the pr-fix-workflow to triage and resolve review comments on the current PR." (`pr-fix-workflow.md`)
 - "Follow the commit-workflow to stage and commit these changes." (`commit-workflow.md`)
 - "Follow the test-execution-workflow to locate and run this project's test suite with coverage." (`test-execution-workflow.md`)
 - "Follow the code-smell-review-workflow to audit this module for God classes and high complexity." (`code-smell-review-workflow.md`)

@@ -301,3 +301,145 @@ def test_plan_gate_matchers_include_notebook_edit(hooks_json):
     with open(hooks_json, encoding="utf-8") as fh:
         matchers = [h["matcher"] for h in json.load(fh)["hooks"]["PreToolUse"]]
     assert any(re.fullmatch(m, "NotebookEdit") for m in matchers)
+
+
+# ==============================================================================
+# 7. Force-Push & Human-Merge-Only Guards (plugins/*/git-workflow)
+# ==============================================================================
+
+CLAUDE_GIT_GATE = os.path.join(REPO_ROOT, "plugins", "claude", "git-workflow", "hooks", "gitflow-branch-gate.js")
+AGY_ORCH_GATE = os.path.join(REPO_ROOT, "plugins", "antigravity", "senior-dev", "hooks", "orchestrator-role-gate.js")
+CLAUDE_QUALITY_GATE = os.path.join(REPO_ROOT, "plugins", "claude", "senior-dev", "hooks", "universal-quality-gate.js")
+AGY_QUALITY_GATE = os.path.join(REPO_ROOT, "plugins", "antigravity", "senior-dev", "hooks", "universal-quality-gate.js")
+
+
+def _run_git_gate(host, command, cwd):
+    if host == "claude":
+        payload = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(cwd)}
+        r = run_hook(CLAUDE_GIT_GATE, payload, env_extra={"CLAUDE_PLUGIN_ROOT": "x"}, cwd=str(cwd))
+        assert r.returncode == 0
+        if not r.stdout.strip():
+            return "allow", ""
+        out = json.loads(r.stdout.strip())["hookSpecificOutput"]
+        return out["permissionDecision"], out.get("permissionDecisionReason", "")
+    payload = {
+        "toolCall": {"name": "run_command", "args": {"CommandLine": command, "Cwd": str(cwd)}},
+        "workspacePaths": [str(cwd)],
+    }
+    r = run_hook(GIT_GATE, payload, cwd=str(cwd))
+    assert r.returncode == 0
+    out = json.loads(r.stdout.strip())
+    return out["decision"], out.get("reason", "")
+
+
+@pytest.mark.parametrize("host", ["claude", "antigravity"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git push --force origin feat/x",
+        "git push -f origin feat/x",
+        "git push --force-with-lease origin feat/x",
+        "git push -uf origin feat/x",
+    ],
+)
+def test_gitflow_gate_denies_force_push_on_feature_branch(tmp_path, host, command):
+    # Arrange
+    git_init(tmp_path, "feat/x")
+    # Act
+    decision, reason = _run_git_gate(host, command, tmp_path)
+    # Assert
+    assert decision == "deny"
+    assert "Fix:" in reason
+    assert "git push -u origin" in reason
+
+
+@pytest.mark.parametrize("host", ["claude", "antigravity"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git push -u origin feat/x",
+        'git commit -m "fix(cli): handle -f flag cleanly"',
+        "gh pr create --draft --title \"feat(x): y\"",
+    ],
+)
+def test_gitflow_gate_allows_safe_push_commit_and_draft_pr(tmp_path, host, command):
+    # Arrange
+    git_init(tmp_path, "feat/x")
+    # Act
+    decision, reason = _run_git_gate(host, command, tmp_path)
+    # Assert
+    assert decision == "allow", reason
+
+
+@pytest.mark.parametrize("host", ["claude", "antigravity"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "gh pr merge 42 --squash",
+        "gh pr merge --auto --rebase",
+    ],
+)
+def test_gitflow_gate_denies_gh_pr_merge_with_draft_guidance(tmp_path, host, command):
+    # Arrange
+    git_init(tmp_path, "feat/x")
+    # Act
+    decision, reason = _run_git_gate(host, command, tmp_path)
+    # Assert
+    assert decision == "deny"
+    assert "Fix:" in reason
+    assert "gh pr create --draft" in reason
+    assert "pr-draft" in reason
+
+
+# ==============================================================================
+# 8. Self-Fixing Messages (ArchUnit Pattern) in Quality & Orchestrator Gates
+# ==============================================================================
+
+@pytest.mark.parametrize("hook", [CLAUDE_QUALITY_GATE, AGY_QUALITY_GATE])
+def test_universal_quality_gate_messages_include_actionable_fix(hook):
+    # Arrange / Act
+    with open(hook, encoding="utf-8") as fh:
+        source = fh.read()
+    messages = re.findall(r"message:\s*(.*?)(?:,\n\s*(?:limitNotice|\}))", source, re.DOTALL)
+    # Assert
+    assert len(messages) >= 7
+    for msg in messages:
+        assert "Why:" in msg, msg
+        assert "Fix:" in msg, msg
+
+
+@pytest.mark.parametrize("host,hook", [("claude", CLAUDE_ORCH_GATE), ("antigravity", AGY_ORCH_GATE)])
+def test_orchestrator_role_gate_protected_branch_and_plan_messages_are_self_fixing(tmp_path, host, hook):
+    # Arrange: protected branch blocks first
+    git_init(tmp_path, "main")
+    target = str(tmp_path / "src" / "app.py")
+    if host == "claude":
+        payload = {"tool_name": "Write", "tool_input": {"file_path": target, "content": "x = 1\n"}, "cwd": str(tmp_path)}
+        env = {"CLAUDE_PLUGIN_ROOT": "x"}
+    else:
+        payload = {
+            "toolCall": {"name": "write_to_file", "args": {"TargetFile": target, "CodeContent": "x = 1\n"}},
+            "workspacePaths": [str(tmp_path)],
+        }
+        env = None
+    # Act 1: protected branch
+    r1 = run_hook(hook, payload, env_extra=env, cwd=str(tmp_path))
+    assert r1.returncode == 0
+    out1 = json.loads(r1.stdout.strip())
+    reason1 = out1["hookSpecificOutput"]["permissionDecisionReason"] if host == "claude" else out1["reason"]
+    # Assert 1
+    assert "[GRAPH GATE ERROR - PROTECTED BRANCH]" in reason1
+    assert "Why:" in reason1 and "Fix:" in reason1
+    assert "git checkout -b feat/<slug>" in reason1
+
+    # Arrange 2: feature branch without PLAN.md
+    subprocess.run(["git", "checkout", "-qb", "feat/x"], cwd=tmp_path, check=True)
+    # Act 2: plan first
+    r2 = run_hook(hook, payload, env_extra=env, cwd=str(tmp_path))
+    assert r2.returncode == 0
+    out2 = json.loads(r2.stdout.strip())
+    reason2 = out2["hookSpecificOutput"]["permissionDecisionReason"] if host == "claude" else out2["reason"]
+    # Assert 2
+    assert "[GRAPH GATE ERROR - PLAN FIRST]" in reason2
+    assert "Why:" in reason2 and "Fix:" in reason2
+    assert "docs/<feature-name>/PLAN.md" in reason2
