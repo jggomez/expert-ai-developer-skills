@@ -149,7 +149,7 @@ pipx install --python python3.12 "agent-meter[app] @ git+https://github.com/jggo
 To install a specific release, tag or branch, add `@<ref>` right after the repository URL:
 
 ```bash
-uv tool install --python 3.12 "agent-meter[bigquery] @ git+https://github.com/jggomez/expert-ai-developer-skills@agent-meter-v0.1.0#subdirectory=tools/agent-meter"
+uv tool install --python 3.12 "agent-meter[bigquery] @ git+https://github.com/jggomez/expert-ai-developer-skills@agent-meter-v0.2.0#subdirectory=tools/agent-meter"
 ```
 
 ### 4.2 From a local clone of this repository
@@ -164,7 +164,7 @@ uv tool install --python 3.12 "./tools/agent-meter[app]"          # with the des
 ### 4.3 Check, update, remove the tool
 
 ```bash
-agent-meter --version            # e.g. agent-meter 0.1.0
+agent-meter --version            # e.g. agent-meter 0.2.0
 uv tool upgrade agent-meter      # update (or: uv tool install --force <same source>)
 uv tool uninstall agent-meter    # remove the program (run `agent-meter uninstall` first, see §16)
 ```

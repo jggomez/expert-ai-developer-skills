@@ -149,7 +149,7 @@ Para instalar una versión, tag o rama concreta, agrega `@<ref>` justo después 
 del repositorio:
 
 ```bash
-uv tool install --python 3.12 "agent-meter[bigquery] @ git+https://github.com/jggomez/expert-ai-developer-skills@agent-meter-v0.1.0#subdirectory=tools/agent-meter"
+uv tool install --python 3.12 "agent-meter[bigquery] @ git+https://github.com/jggomez/expert-ai-developer-skills@agent-meter-v0.2.0#subdirectory=tools/agent-meter"
 ```
 
 ### 4.2 Desde una copia local del repositorio
@@ -164,7 +164,7 @@ uv tool install --python 3.12 "./tools/agent-meter[app]"          # con la app d
 ### 4.3 Verificar, actualizar o quitar el programa
 
 ```bash
-agent-meter --version            # ej. agent-meter 0.1.0
+agent-meter --version            # ej. agent-meter 0.2.0
 uv tool upgrade agent-meter      # actualizar (o: uv tool install --force <mismo origen>)
 uv tool uninstall agent-meter    # quitar el programa (antes corre `agent-meter uninstall`, ver §16)
 ```
