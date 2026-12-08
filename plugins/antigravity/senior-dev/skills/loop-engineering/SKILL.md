@@ -59,6 +59,11 @@ Measured on real runs: later requests reused the first request's triage, so prod
    - Workers commit on their own branch and return its name; the orchestrator merges one branch at a time (`git merge --no-ff`), tests after each merge, and on a conflict aborts the merge and hands it to an implementer.
 5. **Worker Return Contract & Handoffs**: workers return `<= 15 lines` on `PASS` with literal keys (`Status:`, `Files:`, `Verification:`, `Obstacles / Quirks:`, `Next:`) and write `docs/<feature-name>/handoff/<track>.md` (`<= 15 lines`, including `Obstacles / Quirks`); reviewers return `<= 50 lines` (`<= 20` on clean pass) with literal keys (`Verdict:`, `Findings:` with `file:line`, `Required Fixes:`, `Obstacles / Quirks:`, `Checklist:`). **Asymmetric `FAIL` diagnostics**: on `FAIL` / `BLOCKED` (`exit != 0`), workers and test/adversarial reviewers expand up to `<= 50 lines` with the exact reproduction command, verbatim failing assertions/traceback, and persistent log path (e.g. `docs/<feature-name>/handoff/<agent>-failure.log` or `$log`).
 
+#### Pod Verifier & Public Board Rules
+- **Verifier Ratio (1 per 2–4 authors)**: on `>= 2` substantial parallel tracks (split into pods at `>= 4`), pair 1 read-only/QA verifier per 2–4 authors rather than waiting on a single end-of-phase bottleneck.
+- **Cite by Reference, Never Copy-Paste**: point workers and verifiers to `#seq` (on a native board) or `docs/<feature-name>/handoff/<track>.md` instead of pasting or re-summarizing another worker's report.
+- **Public Native Board & Direct Verifier -> Author `[fix]` Loop**: when the host provides a live board or team messaging runtime (Antigravity `/swarm` or Claude Code Agent Teams), keep assignments, cross-worker questions, diff summaries, and test results public with `@name`/`@group`/`@all`, and have verifiers send `[fix]` findings directly to `@<author>` (max 3 rounds; verifier never edits code). Outside reactive runtimes, keep `docs/<feature-name>/handoff/<track>.md` without extra board scripts.
+
 ### Dynamic Model Routing (Quality > Savings)
 Pick the subagent model per task slice using abstract rolling tiers — never hardcoded versioned model IDs — and tag each track in `PLAN.md` (`[deep]`, `[balanced]`, `[light]`):
 

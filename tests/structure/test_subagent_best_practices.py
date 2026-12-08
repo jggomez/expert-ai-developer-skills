@@ -6,6 +6,7 @@ Enforces:
 3. Asymmetric FAIL diagnostics (reproduction command + verbatim error/traceback + log path) on test/adversarial runners.
 4. Substantive, trigger-oriented `description:` frontmatter (no boilerplate filler).
 5. Tier 1 lean flow skipping redundant `qa-tester` in orchestrators, `AGENTS.md`, and `loop-engineering`.
+6. Pod verifier ratio (1 per 2–4 authors), `#seq`/handoff citation (no copy-paste), and direct verifier-to-author public board `[fix]` loop in `loop-engineering` and all 3 orchestrators across both hosts.
 """
 from __future__ import annotations
 
@@ -107,6 +108,16 @@ TIER1_SKIPS_QA_RE = re.compile(
     re.IGNORECASE,
 )
 LEGACY_TIER1_QA_RE = re.compile(r"Tier\s*1[^\n]*scoped\s+`?qa-tester`?", re.IGNORECASE)
+VERIFIER_RATIO_RE = re.compile(
+    r"1\s*(?:read-only/QA\s+)?(?:verifier\s+per|per|:)\s*2[–-]4\s*authors",
+    re.IGNORECASE,
+)
+CITE_NO_COPY_PASTE_RE = re.compile(r"(?:never|no)\s+copy[- ]paste", re.IGNORECASE)
+DIRECT_FIX_LOOP_RE = re.compile(
+    r"`?\[fix\]`?[^\n]*@<author>|verifier[^\n]*->[^\n]*author[^\n]*`?\[fix\]`?",
+    re.IGNORECASE,
+)
+READ_ONLY_VERIFIER_RE = re.compile(r"never\s+edits?\s+code", re.IGNORECASE)
 
 
 def _read_agent(host: str, plugin: str, agent: str) -> tuple[dict, str]:
@@ -303,3 +314,40 @@ def test_governance_and_loop_skill_sync_tier1_and_return_contract(rel_path: str)
     assert REPRO_CMD_RE.search(content), f"{rel_path} missing reproduction command on FAIL"
     assert VERBATIM_ERR_RE.search(content), f"{rel_path} missing verbatim error/traceback on FAIL"
     assert LOG_PATH_RE.search(content), f"{rel_path} missing persistent log path on FAIL"
+
+
+def _assert_pod_verifier_and_board_rules(content: str, label: str) -> None:
+    assert VERIFIER_RATIO_RE.search(content), f"{label} missing 1:2-4 verifier ratio rule"
+    assert "#seq" in content, f"{label} missing #seq native board citation rule"
+    assert "docs/<feature-name>/handoff/<track>.md" in content, f"{label} missing handoff path citation rule"
+    assert CITE_NO_COPY_PASTE_RE.search(content), f"{label} missing no copy-paste citation rule"
+    assert DIRECT_FIX_LOOP_RE.search(content), f"{label} missing direct verifier->author [fix] loop rule"
+    assert "@name" in content and "@all" in content, f"{label} missing public board @name/@all addressing rule"
+    assert READ_ONLY_VERIFIER_RE.search(content), f"{label} missing read-only verifier (never edits code) rule"
+
+
+@pytest.mark.parametrize(
+    "rel_path",
+    [
+        os.path.join("skills", "loop-engineering", "SKILL.md"),
+        os.path.join("skills", "loop-engineering", "references", "loop-architecture.md"),
+    ],
+)
+def test_loop_engineering_declares_pod_verifier_and_board_rules(rel_path: str) -> None:
+    # Arrange
+    with open(os.path.join(ROOT, rel_path), encoding="utf-8") as f:
+        content = f.read()
+
+    # Act / Assert
+    _assert_pod_verifier_and_board_rules(content, rel_path)
+
+
+@pytest.mark.parametrize("host", HOSTS)
+@pytest.mark.parametrize("plugin,agent", ORCHESTRATORS)
+def test_orchestrators_declare_pod_verifier_and_board_rules(host: str, plugin: str, agent: str) -> None:
+    # Arrange
+    _, content = _read_agent(host, plugin, agent)
+    label = f"{host}/{plugin}/{agent}.md"
+
+    # Act / Assert
+    _assert_pod_verifier_and_board_rules(content, label)

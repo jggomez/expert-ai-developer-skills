@@ -85,6 +85,9 @@ Decide per phase and record the tracks in `PLAN.md`:
    - Antigravity: workspace `branch` on the subagent call. The docs do not state its base commit, so the worker's first command is `git merge-base --is-ancestor <feature HEAD sha> HEAD`; on a non-zero exit it stops and reports.
    - Either host: `python3 <loop-engineering skill dir>/scripts/run_parallel_agents.py tasks.json` creates the worktrees from the current HEAD.
    - Each worker commits on its own branch and returns the branch name. Merge the branches one at a time (`git merge --no-ff <branch>`), run the affected tests after each merge, and on a conflict run `git merge --abort` and hand the conflict to an `code-implementer`.
+5. **Verifier Ratio (1 per 2–4 authors)**: on `>= 2` substantial parallel tracks (split into pods at `>= 4`), pair 1 read-only/QA verifier per 2–4 authors rather than waiting on a single end-of-phase bottleneck.
+6. **Cite by Reference, Never Copy-Paste**: point workers and verifiers to `#seq` (on a native board) or `docs/<feature-name>/handoff/<track>.md` instead of pasting or re-summarizing another worker's report.
+7. **Public Native Board & Direct Verifier -> Author `[fix]` Loop**: when using host-native live board or team messaging (e.g., `/swarm` or Agent Teams), keep assignments, cross-worker questions, diff summaries, and test results public with `@name`/`@group`/`@all`, and have verifiers send `[fix]` findings directly to `@<author>` (max 3 rounds; verifier never edits code). Outside reactive runtimes, keep `docs/<feature-name>/handoff/<track>.md` without extra board scripts.
 
 ### Implementer Briefs
 Measured on real runs: implementers re-read up to ~200k tokens of context on every call, many generic implementer runs ran no test at all, and about 90 tasks needed a second implementer run for the same work.
