@@ -48,6 +48,40 @@ def _is_claude_tool(name):
     return name in CLAUDE_CODE_TOOLS or re.fullmatch(r"mcp__[\w-]+__\w+", name) is not None
 
 
+# Least-privilege tool profiles by agent role across Antigravity and Claude Code.
+READ_ONLY_REVIEWER_AGENTS = {"critic", "compliance-verifier", "flutter-reviewer"}
+DOC_ONLY_WRITER_AGENTS = {"product-analyst"}
+
+AGY_REQUIRED_TOOLS_BY_ROLE = {
+    "read_only": ("run_command", "view_file"),
+    "doc_only": ("view_file", "write_to_file", "replace_file_content"),
+    "default": ("run_command", "view_file", "write_to_file", "replace_file_content"),
+}
+AGY_FORBIDDEN_TOOLS_BY_ROLE = {
+    "read_only": ("write_to_file", "replace_file_content"),
+    "doc_only": ("run_command",),
+    "default": (),
+}
+CLAUDE_REQUIRED_TOOLS_BY_ROLE = {
+    "read_only": ("Bash", "Read", "Glob", "Grep"),
+    "doc_only": ("Read", "Write", "Edit"),
+    "default": ("Bash", "Read", "Write", "Edit"),
+}
+CLAUDE_FORBIDDEN_TOOLS_BY_ROLE = {
+    "read_only": ("Write", "Edit"),
+    "doc_only": ("Bash",),
+    "default": (),
+}
+
+
+def _agent_tool_role(agent_name: str) -> str:
+    if agent_name in READ_ONLY_REVIEWER_AGENTS:
+        return "read_only"
+    if agent_name in DOC_ONLY_WRITER_AGENTS:
+        return "doc_only"
+    return "default"
+
+
 @pytest.fixture
 def plugin_dirs(workspace_root):
     return _discover_plugins(workspace_root)
@@ -219,12 +253,20 @@ def test_plugin_agents_frontmatter(workspace_root, plugin_dirs):
                         "(Antigravity CLI does not register the agent without it)"
                     )
             tools = data.get("tools")
+            role = _agent_tool_role(agent_name)
             if not isinstance(tools, list) or not tools:
-                errors.append(f"{plugin}/agents/{fname}: must declare explicit 'tools' list so Antigravity equips write and execution capabilities")
+                errors.append(f"{plugin}/agents/{fname}: must declare explicit 'tools' list matching its least-privilege role")
             else:
-                for required_tool in ("run_command", "view_file", "write_to_file", "replace_file_content"):
+                for required_tool in AGY_REQUIRED_TOOLS_BY_ROLE[role]:
                     if required_tool not in tools:
-                        errors.append(f"{plugin}/agents/{fname}: 'tools' list missing required capability '{required_tool}'")
+                        errors.append(
+                            f"{plugin}/agents/{fname}: 'tools' list missing required {role} capability '{required_tool}'"
+                        )
+                for forbidden_tool in AGY_FORBIDDEN_TOOLS_BY_ROLE[role]:
+                    if forbidden_tool in tools:
+                        errors.append(
+                            f"{plugin}/agents/{fname}: {role} agent must NOT declare '{forbidden_tool}'"
+                        )
                 if agent_name in ("senior-dev-orchestrator", "flutter-feature-orchestrator"):
                     for orch_tool in ("invoke_subagent", "manage_subagents", "send_message"):
                         if orch_tool not in tools:
@@ -454,8 +496,12 @@ def test_command_workflows_exist_and_mirrored(workspace_root):
 def test_agents_execution_policy_and_tools(workspace_root, plugin_dirs):
     """Verifies that no agent definition in plugins/*/agents/
     has commandExecutionPolicy: 'off' (which revokes run_command and paralyzes Antigravity),
-    and verifies that no agent has a restrictive 'tools:' whitelist that omits write_to_file
-    or run_command."""
+    and enforces least-privilege tool profiles by role:
+    - Read-only reviewers (critic, compliance-verifier, flutter-reviewer): require run_command & view_file,
+      forbid write_to_file & replace_file_content.
+    - Doc-only writers (product-analyst): require view_file, write_to_file & replace_file_content,
+      forbid run_command.
+    - All other agents: require run_command, view_file, write_to_file & replace_file_content."""
     search_dirs = []
     for p in plugin_dirs:
         plugin_agents = os.path.join(workspace_root, "plugins", "antigravity", p, "agents")
@@ -469,6 +515,8 @@ def test_agents_execution_policy_and_tools(workspace_root, plugin_dirs):
         for fname in os.listdir(s_dir):
             if not fname.endswith(".md") or fname == "README.md":
                 continue
+            agent_name = fname[:-3]
+            role = _agent_tool_role(agent_name)
             path = os.path.join(s_dir, fname)
             rel_path = os.path.relpath(path, workspace_root)
             with open(path, "r", encoding="utf-8") as f:
@@ -491,10 +539,15 @@ def test_agents_execution_policy_and_tools(workspace_root, plugin_dirs):
 
             tools = fm.get("tools")
             if tools is not None:
-                # If tools is defined, it must not omit critical writing and command tools
-                if "write_to_file" not in tools or "run_command" not in tools:
+                missing_req = [t for t in AGY_REQUIRED_TOOLS_BY_ROLE[role] if t not in tools]
+                if missing_req:
                     errors.append(
-                        f"{rel_path}: restrictive 'tools' list detected missing write_to_file or run_command"
+                        f"{rel_path}: {role} 'tools' list missing required tools {missing_req}"
+                    )
+                present_forb = [t for t in AGY_FORBIDDEN_TOOLS_BY_ROLE[role] if t in tools]
+                if present_forb:
+                    errors.append(
+                        f"{rel_path}: {role} 'tools' list contains forbidden tools {present_forb}"
                     )
 
     assert not errors, "\n".join(errors)
@@ -562,11 +615,22 @@ def test_claude_plugins_manifest_and_tools(workspace_root):
                     continue
                 fm = yaml.safe_load(match.group(1))
                 tools = fm.get("tools", [])
+                role = _agent_tool_role(fname[:-3])
                 for t in tools:
                     if not _is_claude_tool(t):
                         errors.append(f"plugins/claude/{plugin_name}/agents/{fname}: non-Claude tool '{t}'")
                     if t in antigravity_only_tools:
                         errors.append(f"plugins/claude/{plugin_name}/agents/{fname}: leaked Antigravity tool '{t}'")
+                for req in CLAUDE_REQUIRED_TOOLS_BY_ROLE[role]:
+                    if req not in tools:
+                        errors.append(
+                            f"plugins/claude/{plugin_name}/agents/{fname}: {role} agent missing Claude tool '{req}'"
+                        )
+                for forb in CLAUDE_FORBIDDEN_TOOLS_BY_ROLE[role]:
+                    if forb in tools:
+                        errors.append(
+                            f"plugins/claude/{plugin_name}/agents/{fname}: {role} agent must NOT declare '{forb}'"
+                        )
                 for key in ("subagent", "mainAgent", "commandExecutionPolicy"):
                     if key in fm:
                         errors.append(f"plugins/claude/{plugin_name}/agents/{fname}: leaked Antigravity key '{key}'")

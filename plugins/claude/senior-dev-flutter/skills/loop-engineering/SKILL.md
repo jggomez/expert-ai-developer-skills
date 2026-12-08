@@ -31,7 +31,7 @@ This skill orchestrates multi-agent execution loops, isolated parallel worker to
 | **Discovery (State 1)** | **SKIPPED**: Zero discovery artifacts authored | **SELECTIVE** (capability-gated, sequential): `spec.md` (`## Product <= 50L` / `## Design <= 30L` / `## Architecture <= 50L`), `DESIGN.md <= 110L`, `adr-*.md <= 55L` | **FULL** (capability-gated, sequential): `spec.md` (all 3 sections), `DESIGN.md <= 110L`, `adr-*.md <= 55L` |
 | **Interactive Alignment Gate** | **SKIPPED**: Auto-proceeds directly to build | **MANDATORY**: `AskUserQuestion` modal approval before build | **MANDATORY**: Strict `AskUserQuestion` modal sign-off before build |
 | **Build & Isolation (State 2)** | 1 `code-implementer` under Mode A (Disjoint Files) | 1..N `code-implementer` in parallel under Mode A (Disjoint Files) | 1..N `code-implementer` under Mode A or Mode B (Git Worktree Isolation if shared files touched) |
-| **QA & Audit (State 3 & 4)** | Scoped test file (`exit 0`) + `compliance-verifier` (skips committee) | Full suite (`exit 0`) + `docs/<feature-name>/test-matrix.md` (`<= 80L`) + `compliance-verifier` (`APPROVED`) | **Adversarial Verification Committee** (capability-gated, verdicts returned in final message `<= 50L`, no report files): `qa-tester`, `critic`, `challenger`, `e2e-blackbox-tester`, `compliance-verifier` |
+| **QA & Audit (State 3 & 4)** | Implementer scoped test proof (`exit 0`) + `compliance-verifier` (skips redundant `qa-tester` and committee; reserve `qa-tester` for Tier 2/3) | Full suite (`exit 0`) + `docs/<feature-name>/test-matrix.md` (`<= 80L`) + `compliance-verifier` (`APPROVED`) | **Adversarial Verification Committee** (capability-gated, verdicts returned in final message `<= 50L`, no report files): `qa-tester`, `critic`, `challenger`, `e2e-blackbox-tester`, `compliance-verifier` |
 | **Token & Latency Impact** | **70–85% token & latency savings** | Balanced overhead with rigorous traceability | Maximum empirical depth & zero regression tolerance |
 
 ### Lean Execution Defaults
@@ -45,7 +45,7 @@ Measured on real runs: later requests reused the first request's triage, so prod
 1. **One user message = one change**: the phases of one message share one triage. A later message that asks for a change is a new change `C-NN`, even on the same branch, feature and `PLAN.md`.
 2. **Triage the delta again**: for each change run a short State 0 (branch and Scope Drift check, read `PLAN.md`; read `context/memory/` only if not read this session), then add one row to the `## Changes` table in `PLAN.md`: `| C-02 | <request in one line> | Tier | product | design | arch | e2e | critic/challenger |`, each cell `INVOKE`/`SKIP` plus a 3-5 word reason. Judge only what this change adds; never copy the previous row.
 3. **Discovery appends**: new stories or rules -> the product analyst adds `US`/`AC` tagged `C-NN`; a new screen or visual pattern -> the UI/UX designer adds the screen delta; a new schema, contract or dependency -> the architect writes a new ADR. Run the alignment gate again only when the change is Tier 2/3 and a discovery row is `INVOKE`.
-4. **Test the delta**: brief `qa-tester` with the change ID and the changed files. It extends `test-matrix.md`, runs only the affected tests, and runs the full suite at most once per change, skipping it when nothing changed since the last green full run.
+4. **Test the delta**: in Tier 2/3, brief `qa-tester` with the change ID and the changed files. It extends `test-matrix.md`, runs only the affected tests, and runs the full suite at most once per change, skipping it when nothing changed since the last green full run. Tier 1 skips redundant `qa-tester` and relies on the implementer's scoped test proof + `compliance-verifier`.
 5. **Keep `PLAN.md <= 50 lines`**: collapse finished change rows to one line each.
 
 ### Safe Parallel Dispatch
@@ -57,7 +57,7 @@ Measured on real runs: later requests reused the first request's triage, so prod
    - Antigravity (workspace `branch`): the base commit is undocumented, so the worker first runs `git merge-base --is-ancestor <feature HEAD sha> HEAD` and stops on a non-zero exit.
    - Either host: `python3 ./skills/loop-engineering/scripts/run_parallel_agents.py tasks.json` creates the worktrees from the current HEAD.
    - Workers commit on their own branch and return its name; the orchestrator merges one branch at a time (`git merge --no-ff`), tests after each merge, and on a conflict aborts the merge and hands it to an implementer.
-5. **Worker Return Contract**: workers return `<= 15 lines` (status, files changed, test command + exit code, next step); reviewers return `<= 50 lines` (verdict, `file:line` findings, required fixes).
+5. **Worker Return Contract & Handoffs**: workers return `<= 15 lines` on `PASS` with literal keys (`Status:`, `Files:`, `Verification:`, `Obstacles / Quirks:`, `Next:`) and write `docs/<feature-name>/handoff/<track>.md` (`<= 15 lines`, including `Obstacles / Quirks`); reviewers return `<= 50 lines` (`<= 20` on clean pass) with literal keys (`Verdict:`, `Findings:` with `file:line`, `Required Fixes:`, `Obstacles / Quirks:`, `Checklist:`). **Asymmetric `FAIL` diagnostics**: on `FAIL` / `BLOCKED` (`exit != 0`), workers and test/adversarial reviewers expand up to `<= 50 lines` with the exact reproduction command, verbatim failing assertions/traceback, and persistent log path (e.g. `docs/<feature-name>/handoff/<agent>-failure.log` or `$log`).
 
 ### Dynamic Model Routing (Quality > Savings)
 Pick the subagent model per task slice using abstract rolling tiers — never hardcoded versioned model IDs — and tag each track in `PLAN.md` (`[deep]`, `[balanced]`, `[light]`):
@@ -88,7 +88,8 @@ python3 ./skills/loop-engineering/scripts/pr_cron_reviewer.py                # a
 - Reusing a previous change's `Invoke / SKIP` row for a new request, or running the full suite once per agent instead of at most once per change.
 - ❌ Concurrent workers editing overlapping files, running git writes or codegen in a shared tree, or running the full test suite inside parallel worker loops.
 - ❌ Running the full Tier 3 ceremony on every phase of a well-specified request, or adding features nobody asked for.
-- ❌ Over-invoking discovery specialists or adversarial committees on Tier 1 tasks (destroying 70–85% token/latency savings).
+- ❌ Over-invoking discovery specialists, redundant `qa-tester` passes, or adversarial committees on Tier 1 tasks (destroying 70–85% token/latency savings).
+- ❌ Truncating failure diagnostics on `FAIL`: every failing test/probe return must include the exact reproduction command, verbatim traceback/error, and persistent log path.
 - ❌ Leaving target projects without a concise root `AGENTS.md` (`<= 90 lines`) wired to executable commands, `DESIGN.md`, and `context/memory/MEMORY.md`.
 - ❌ Exceeding the 3-loop self-correction cap or skipping `AskUserQuestion` alignment on Tier 2 / Tier 3 tasks.
 
