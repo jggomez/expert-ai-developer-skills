@@ -193,6 +193,7 @@ export function buildCatalog(repo, { mediaOut = null } = {}) {
           model: '',
           antigravityModel: '',
           color: '',
+          tools: { claude: [], antigravity: [] },
           plugins: new Set(),
           claudePlugins: new Set(),
           hosts: new Set(),
@@ -201,15 +202,20 @@ export function buildCatalog(repo, { mediaOut = null } = {}) {
         if (host === 'claude') entry.claudePlugins.add(p.name);
         entry.hosts.add(host);
         const { data } = readFrontmatter(join(repo, path));
+        const parsedTools = Array.isArray(data.tools)
+          ? data.tools.map((t) => clean(t)).filter(Boolean)
+          : [];
         if (host === 'claude') {
           if (data.model) entry.model = clean(data.model);
           if (data.color) entry.color = clean(data.color);
+          if (parsedTools.length && !entry.tools.claude.length) entry.tools.claude = parsedTools;
           if (data.description) {
             entry.description = clean(data.description);
             entry.path = path;
           }
         } else if (host === 'antigravity') {
           if (data.model) entry.antigravityModel = clean(data.model);
+          if (parsedTools.length && !entry.tools.antigravity.length) entry.tools.antigravity = parsedTools;
           if (!entry.description && data.description) {
             entry.description = clean(data.description);
             entry.path = path;
@@ -239,6 +245,11 @@ export function buildCatalog(repo, { mediaOut = null } = {}) {
     if (a.antigravityModel) agentItem.antigravityModel = a.antigravityModel;
     else if (a.hosts.has('antigravity')) agentItem.antigravityModel = 'inherit';
     if (a.color) agentItem.color = a.color;
+    if (a.tools.claude.length || a.tools.antigravity.length) {
+      agentItem.tools = {};
+      if (a.tools.claude.length) agentItem.tools.claude = a.tools.claude;
+      if (a.tools.antigravity.length) agentItem.tools.antigravity = a.tools.antigravity;
+    }
     items.push(agentItem);
   }
 

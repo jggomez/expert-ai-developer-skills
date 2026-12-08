@@ -18,7 +18,7 @@
 * **Strict Non-Execution Constraint**: Orchestrators are **STRICTLY PROHIBITED** from directly editing application code, libraries, or tests (`src/`, `lib/`, `tests/`, etc.).
 * **Tool Permissions**: File editing and writing tools (`write_to_file`, `replace_file_content`, `Write`, `Edit`) in an orchestrator session are reserved **exclusively** for governance, planning, design artifacts, and cross-AI LLM Wiki memory: `PLAN.md`, architectural decision records (`ADR-*.md`), `.agents/` rules, markdown documentation in `docs/`, and `context/memory/`.
 * **Mandatory Delegation**: All product requirements analysis, system architecture design, code generation, feature construction, bug fixes, refactoring, test execution, and compliance audits **MUST** be delegated to specialized worker subagents (`product-analyst`, `ui-ux-designer`, `architect-engineer`, `code-implementer`, `flutter-implementer`, `qa-tester`, `compliance-verifier`).
-* **Worker Return Contract**: Every worker's final message is `<= 15 lines` (status, files changed, test command + exit code, next step); reviewers (`critic`, `challenger`, `e2e-blackbox-tester`, `compliance-verifier`, `flutter-reviewer`) return `<= 50 lines` (verdict, findings with `file:line`, required fixes) instead of writing report files. Orchestrators must not ask workers for long narratives. Implementers also write those facts to `docs/<feature-name>/handoff/<track>.md` (`<= 15 lines`, one file per track); briefs name the handoff files a worker needs, and `qa-tester` reads them instead of re-exploring the code.
+* **Worker Return Contract**: Every worker's final message is `<= 15 lines` on `PASS` using literal keys (`Status:`, `Files:`, `Verification:`, `Obstacles / Quirks:`, `Next:`); reviewers (`critic`, `challenger`, `e2e-blackbox-tester`, `compliance-verifier`, `flutter-reviewer`) return `<= 50 lines` (`<= 20 lines` on clean pass) using literal keys (`Verdict:`, `Findings:` with `file:line`, `Required Fixes:`, `Obstacles / Quirks:`, `Checklist:`) instead of writing report files. **Asymmetric `FAIL` diagnostics**: when tests, probes, or checks fail (`exit != 0` or `BLOCKED`), workers and test/adversarial reviewers expand up to `<= 50 lines` and **MUST** include the exact reproduction command, verbatim failing assertions/traceback/error output, and persistent log path (e.g. `docs/<feature-name>/handoff/<agent>-failure.log` or `$log`). Orchestrators must not ask workers for long narratives on `PASS`. Implementers also write those facts (including `Obstacles / Quirks`) to `docs/<feature-name>/handoff/<track>.md` (`<= 15 lines`, one file per track); briefs name the handoff files a worker needs, and `qa-tester` reads them instead of re-exploring the code.
 
 ### 1.3. Graph Engineering State Machine (DAG)
 All multi-agent execution flows follow a deterministic, adaptive Directed Acyclic Graph (DAG) state machine with parallel fan-out/fan-in, dynamic SDLC tier routing, and cross-AI LLM Wiki persistence:
@@ -26,19 +26,17 @@ All multi-agent execution flows follow a deterministic, adaptive Directed Acycli
 ```mermaid
 flowchart TD
     STATE0["STATE 0: MEMORY RESTORE & SDLC TRIAGE GATE<br/>1. Read context/memory/MEMORY.md<br/>2. Derive slug & create docs/&lt;feature-name&gt;/<br/>3. Author docs/&lt;feature-name&gt;/PLAN.md + 3-Tier SDLC Triage"] --> ROUTE{"SDLC Triage<br/>Tier Selection"}
-    ROUTE -->|"Tier 1 (Fast-Track)"| STATE2_T1["STATE 2: FAST-TRACK BUILD<br/>1 code-implementer (Disjoint Mode A)"]
+    ROUTE -->|"Tier 1 (Fast-Track)"| STATE2_T1["STATE 2: FAST-TRACK BUILD<br/>1 code-implementer (Disjoint Mode A + scoped test proof)"]
     ROUTE -->|"Tier 2 (Standard)"| STATE1_T2["STATE 1: SELECTIVE DISCOVERY<br/>product-analyst / architect-engineer"]
     ROUTE -->|"Tier 3 (Mission-Critical)"| STATE1_T3["STATE 1: FULL DISCOVERY<br/>product-analyst + ui-ux-designer + architect-engineer"]
     STATE1_T2 --> GATE["INTERACTIVE ALIGNMENT GATE<br/>ask_question modal approval"]
     STATE1_T3 --> GATE
     GATE --> STATE2["STATE 2: BUILD — PARALLEL FAN-OUT<br/>1..N code-implementer (Mode A / Mode B)"]
-    STATE2_T1 --> STATE3_QA_T1["STATE 3: SCOPED QA<br/>qa-tester (scoped test proof)"]
-    STATE2_T1 --> STATE4_AUDIT_T1["STATE 4: COMPLIANCE AUDIT<br/>compliance-verifier"]
+    STATE2_T1 --> STATE4_AUDIT_T1["STATE 4: COMPLIANCE AUDIT<br/>compliance-verifier (skips redundant qa-tester)"]
     STATE2 --> STATE3_QA["STATE 3: QA VERIFICATION<br/>qa-tester (test-matrix.md + exit code 0)"]
     STATE2 --> STATE4_AUDIT["STATE 4: COMPLIANCE AUDIT<br/>compliance-verifier (APPROVED)"]
     STATE2 -->|"Tier 3 Only"| STATE3_ADV["STATE 3/4: ADVERSARIAL COMMITTEE<br/>critic, challenger, e2e-blackbox-tester"]
-    STATE3_QA_T1 --> FAN_IN["VERIFICATION FAN-IN<br/>Exit 0 + APPROVED"]
-    STATE4_AUDIT_T1 --> FAN_IN
+    STATE4_AUDIT_T1 --> FAN_IN["VERIFICATION FAN-IN<br/>Exit 0 + APPROVED"]
     STATE3_QA --> FAN_IN
     STATE4_AUDIT --> FAN_IN
     STATE3_ADV --> FAN_IN
@@ -54,8 +52,8 @@ Execution workflows scale dynamically according to task scope, surface area, and
 | **Discovery (State 1)** | **SKIPPED**: Zero discovery overhead; no `spec.md` authored | **SELECTIVE**: Targeted sequential discovery via `product-analyst`, `ui-ux-designer`, or `architect-engineer` (their sections of `spec.md`) | **FULL**: Sequential discovery filling `docs/<feature-name>/spec.md` (`## Product`, `## Design`, `## Architecture`) + ADRs |
 | **Interactive Alignment (State 1.5)** | **SKIPPED**: Auto-proceeds to implementation | **MANDATORY**: Interactive modal (`ask_question`) presenting `spec.md` product/design/architecture summary for user approval | **MANDATORY**: Strict interactive modal (`ask_question`) requiring explicit user sign-off |
 | **Build Mode (State 2)** | 1 `code-implementer` in Mode A (Disjoint Files) | 1..N `code-implementer` in parallel under Mode A (Disjoint Files) | 1..N `code-implementer` in parallel under Mode A or Mode B (Git Worktree Isolation) |
-| **QA Verification (State 3)** | Scoped test execution (only affected test file run) | Full test suite execution + standardized QA Test Matrix (`docs/<feature-name>/test-matrix.md`) | Full test suite execution + standardized QA Test Matrix (`docs/<feature-name>/test-matrix.md`) across test pyramid |
-| **Verification & Committee (State 4)** | Scoped `qa-tester` test proof + `compliance-verifier` audit (bypasses adversarial committee) | Parallel `qa-tester` (`exit code 0`) and `compliance-verifier` (`APPROVED`) | **Adversarial Verification Committee**: `qa-tester`, `critic`, `challenger`, `e2e-blackbox-tester`, `compliance-verifier` |
+| **QA Verification (State 3)** | **SKIPPED**: `qa-tester` reserved for Tier 2/3; `code-implementer` provides scoped test proof (`exit code 0`) | Full test suite execution + standardized QA Test Matrix (`docs/<feature-name>/test-matrix.md`) | Full test suite execution + standardized QA Test Matrix (`docs/<feature-name>/test-matrix.md`) across test pyramid |
+| **Verification & Committee (State 4)** | Implementer scoped test proof (`exit code 0`) + `compliance-verifier` audit (skips redundant `qa-tester` and adversarial committee) | Parallel `qa-tester` (`exit code 0`) and `compliance-verifier` (`APPROVED`) | **Adversarial Verification Committee**: `qa-tester`, `critic`, `challenger`, `e2e-blackbox-tester`, `compliance-verifier` |
 | **Token & Latency Impact** | **70–85% token & latency savings** | Balanced overhead with rigorous quality verification | Maximum depth, empirical verification, and zero regression tolerance |
 
 #### State Transition Definitions:
@@ -91,15 +89,15 @@ Execution workflows scale dynamically according to task scope, surface area, and
        - **Mode A — Disjoint File Partitioning (`Workspace: 'inherit'`) [DEFAULT]**: Used when parallel tracks modify non-overlapping files/directories. Each subagent receives an explicit `Owned Files` list and is forbidden from editing outside its partition. Zero `git merge` overhead upon Fan-In.
        - **Mode B — Git Worktree Isolation (`Workspace: 'share'` / `Workspace: 'branch'` in Antigravity, or `git worktree` via `loop-engineering` in Claude Code)**: Used when parallel instances must modify shared files or execute conflicting build processes. Merged cleanly upon Fan-In before final QA.
 4. **STATE 3 & 4 — QA VERIFICATION & COMPLIANCE AUDIT (Mandatory)**:
-   - **Tier 1**: Dispatch `qa-tester` to execute the scoped test runner verifying the fix, followed by `compliance-verifier` check. Adversarial committee is skipped.
+   - **Tier 1**: Skip redundant `qa-tester` (reserve `qa-tester` for Tier 2/3). Rely on the implementer's scoped test proof (`exit code 0`) plus `compliance-verifier` (or `flutter-reviewer`) audit; adversarial committee is skipped.
    - **Tier 2**: Dispatch `qa-tester` to run the affected tests and the full suite at most once per change (`exit code 0` empirical proof, skipped when unchanged since the last green full run) and to extend `docs/<feature-name>/test-matrix.md` with the change's `TC` rows, while `compliance-verifier` audits static analysis and security yielding `APPROVED` without re-running the tests.
-   - **Tier 3**: Capability-gated **Adversarial Verification Committee** (all verdicts returned in the reviewer's final message, strictly `<= 50 lines`: verdict, findings with `file:line`, required fixes; no report files):
+   - **Tier 3**: Capability-gated **Adversarial Verification Committee** (all verdicts returned in the reviewer's final message, strictly `<= 50 lines`: verdict, findings with `file:line`, required fixes, `Obstacles / Quirks`; no report files):
      * `qa-tester`: Actionable `docs/<feature-name>/test-matrix.md` (`<= 80 lines`: Objective, Steps, Expected Result per `TC-XX`) across unit/integration/E2E tiers + empirical terminal proof (`exit code 0`).
      * `critic` *(invoke only if diff `>= 150 LOC` or multi-module refactor)*: Code smell analysis, SOLID invariant review, maintainability audit.
      * `challenger` *(invoke only for high-risk logic: auth, payments, concurrency, untrusted input, destructive mutations)*: Boundary conditions, race probes, negative verification.
      * `e2e-blackbox-tester` *(invoke whenever web UI or user flows change, in any Tier; it starts the app itself)*: Pure `run_command` Playwright browser execution (`375/768/1280/1920px` `.png` screenshots in `docs/<feature-name>/evidence/` + console/network audit). Strictly **Fail-Honest**: if no live web server or Chromium binary runs, MUST report `BLOCKED` or `SKIPPED` (never hallucinate `PASSED`) and the orchestrator must surface this to the user.
      * `compliance-verifier`: Static analysis, OWASP security audit, physical `.png` evidence check for E2E reports, and architectural invariant audit yielding `APPROVED`.
-   - **Completion Proof**: `qa-tester` closes every change with requirements covered, test and build exit codes, static checks, evidence screenshots (when UI changed) and a `DONE`/`NOT DONE` verdict; the orchestrator never reports a change as done without it.
+   - **Completion Proof**: `qa-tester` closes every Tier 2/3 change (and implementer scoped test proof + `compliance-verifier` closes Tier 1) with requirements covered, test and build exit codes, static checks, evidence screenshots (when UI changed) and a `DONE`/`NOT DONE` verdict; the orchestrator never reports a change as done without it.
    - If either test fails or compliance returns `REJECTED`, loop back to `code-implementer` (strictly capped at **max 3 self-correction iterations** before escalating to the user).
 5. **STATE 5 — SHIP & LLM WIKI MEMORY UPDATE (Mandatory)**:
    - Mark all tasks completed in `PLAN.md`.
@@ -195,7 +193,7 @@ Hook scripts in `hooks/*.js` are engineered to serve both hosts seamlessly:
 | :--- | :--- | :--- | :--- |
 | `senior-dev-orchestrator` | Orchestrator | Technical direction, task decomposition, pipeline management | Orchestrator Tools (`PLAN.md`, docs only) |
 | `flutter-feature-orchestrator` | Orchestrator | Flutter mobile/web pipeline coordination, architecture reviews | Orchestrator Tools (`PLAN.md`, docs only) |
-| `product-analyst` | Discovery | Requirements gathering, edge-case identification, `spec.md` `## Product` | Worker Tools |
+| `product-analyst` | Discovery | Requirements gathering, edge-case identification, `spec.md` `## Product` | Doc-Only Writer Tools (no shell) |
 | `ui-ux-designer` | Discovery | UI/UX design systems, root `DESIGN.md`, `spec.md` `## Design` | Worker Tools |
 | `architect-engineer` | Discovery | High-level system design, database schemas, ADR authoring | Worker Tools |
 | `flutter-architect` | Discovery | Flutter state management, widget hierarchy, layer boundaries | Worker Tools |
@@ -205,7 +203,7 @@ Hook scripts in `hooks/*.js` are engineered to serve both hosts seamlessly:
 | `critic` | Verification (Adversarial) | Code smell detection, SOLID invariant review, maintainability audit | Read-Only Audit Tools |
 | `challenger` | Verification (Adversarial) | Boundary probe, failure mode injection, edge-case challenge | Full Worker Tools |
 | `e2e-blackbox-tester` | Verification (Adversarial) | Blackbox user journeys, failure injection, resilience verification | Full Worker Tools |
-| `flutter-reviewer` | Verification | Flutter code quality, widget rebuild profiling, linting | Full Worker Tools |
+| `flutter-reviewer` | Verification | Flutter code quality, widget rebuild profiling, linting | Read-Only Audit Tools |
 | `compliance-verifier` | Audit | Architectural invariant verification, safety audit, final signoff | Read-Only Audit Tools |
 | `senior-data-engineer` | Specialist | GCP Lakehouse, BigQuery, Datastream, CDC/SCD pipelines | Worker Tools + MCP |
 | `sql-query-optimizer` | Specialist | SQL execution plans, index recommendations, query tuning | Worker Tools |

@@ -1189,7 +1189,7 @@
       "type": "agent",
       "slug": "architect-engineer",
       "name": "architect-engineer",
-      "description": "Specialized subagent for pragmatic software architecture, clean module boundaries, API/DB contracts, concise MADR records (docs/<feature-name>/adr-NNN-*.md <= 55 lines), and the `## Architecture` section of docs/<feature-name>/spec.md (<= 50 lines).",
+      "description": "Invoke when a change adds data storage, endpoints, contracts, dependencies, or spans UI and backend; skip for single-layer bugfixes or refactors. Brief with feature slug, change ID, and `## Product` / `## Design`. Outputs `## Architecture` with wiring map in `docs/<feature-name>/spec.md` (<= 50 lines) and concise MADRs (<= 55 lines).",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1203,14 +1203,35 @@
       "homePlugin": "senior-dev",
       "install": {},
       "antigravityModel": "inherit",
-      "color": "blue"
+      "color": "blue",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name",
+          "ask_question"
+        ]
+      }
     },
     {
       "id": "agent/challenger",
       "type": "agent",
       "slug": "challenger",
       "name": "challenger",
-      "description": "Specialized adversarial subagent executing stress tests, fuzzing campaigns, worst-case boundary inputs, failure-path probes, and concurrency/timeout simulations to expose brittle implementations and unhandled exceptions.",
+      "description": "Invoke in Tier 3 for high-risk logic (auth, payments, concurrency, untrusted input, destructive mutations) to run hostile boundary, fault, and race probes; skip for low-risk CRUD or UI tweaks. Brief with target endpoints/modules, contracts, and invariants. Outputs `tests/adversarial/` probes and a `RESILIENT`, `AT RISK`, or `VULNERABLE` final-message verdict (<= 20 lines clean, <= 50 lines on FAIL with full diagnostics).",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1225,14 +1246,34 @@
       "homePlugin": "senior-dev",
       "install": {},
       "antigravityModel": "inherit",
-      "color": "red"
+      "color": "red",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name"
+        ]
+      }
     },
     {
       "id": "agent/code-implementer",
       "type": "agent",
       "slug": "code-implementer",
       "name": "code-implementer",
-      "description": "Specialized subagent for writing production-grade code using Test-Driven Development (TDD). Use when implementing user stories, generating unit tests, refactoring clean code, and fixing bug reports.",
+      "description": "Invoke to implement features, fix bugs, or refactor code via strict Red-Green-Refactor TDD; skip for planning, architecture-only, or review tasks. Brief with Context pack, Owned Files, acceptance criteria, and scoped test command. Outputs production code, unit tests, `docs/<feature-name>/handoff/<track>.md`, and scoped test exit proof.",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1246,14 +1287,34 @@
       "homePlugin": "senior-dev",
       "install": {},
       "antigravityModel": "inherit",
-      "color": "green"
+      "color": "green",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name"
+        ]
+      }
     },
     {
       "id": "agent/compliance-verifier",
       "type": "agent",
       "slug": "compliance-verifier",
       "name": "compliance-verifier",
-      "description": "Specialized subagent for final technical verification, quality attribute auditing, security scanning, and compliance approval. Use when evaluating a finished implementation against non-functional requirements, performing static analysis, checking code coverage thresholds, and issuing final release readiness verdicts.",
+      "description": "Invoke as the read-only final gate before commit/PR to audit static checks, OWASP security, diff scope, fake data, E2E evidence, and doc budgets; skip mid-implementation. Brief with base branch, feature slug, `PLAN.md`, and relayed test/E2E verdicts. Outputs an `APPROVED` or `REJECTED` final-message verdict (<= 20 lines clean, <= 50 lines max).",
       "model": "sonnet",
       "hosts": [
         "antigravity",
@@ -1267,14 +1328,30 @@
       "homePlugin": "senior-dev",
       "install": {},
       "antigravityModel": "inherit",
-      "color": "red"
+      "color": "red",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "list_dir",
+          "grep_search",
+          "find_by_name"
+        ]
+      }
     },
     {
       "id": "agent/context-keeper",
       "type": "agent",
       "slug": "context-keeper",
       "name": "context-keeper",
-      "description": "Dedicated maintainer of the shared AI context store. Manages the Cross-AI LLM Wiki at context/memory/ (MEMORY.md, architecture.md, conventions.md, mistakes.md, log/) and scripted session store (context/sessions/) while synchronizing pointers with root AGENTS.md and DESIGN.md across Claude Code and Google Antigravity.",
+      "description": "Invoke at State 0 to restore context/memory/MEMORY.md or context/sessions/, at State 5 milestones to persist durable decisions/logs, or on explicit save/handoff requests; skip on intermediate turns, trivial Q&A, or code/test edits. Brief with mode (restore/capture), feature deliverables, and git state. Outputs updated context/memory/ wiki pages, synced root AGENTS.md pointers, or session summaries.",
       "model": "haiku",
       "hosts": [
         "antigravity",
@@ -1287,14 +1364,35 @@
       "homePlugin": "shared-context",
       "install": {},
       "antigravityModel": "flash_lite",
-      "color": "pink"
+      "color": "pink",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name",
+          "ask_question"
+        ]
+      }
     },
     {
       "id": "agent/critic",
       "type": "agent",
       "slug": "critic",
       "name": "critic",
-      "description": "Specialized adversarial subagent performing independent, uncompromising code reviews. Inspects cyclomatic complexity, DRY, SOLID compliance, architectural anti-patterns, maintainability, and interface robustness without writing production fixes.",
+      "description": "Invoke in Tier 3 (or diffs >= 150 LOC / multi-module refactors) for independent read-only complexity, DRY, SOLID, and smell review; skip for small localized edits. Brief with git diff range, feature slug, and Review checklist. Outputs a scored `PASSED`, `CONDITIONAL PASS`, or `REJECTED` final-message verdict (<= 20 lines clean, <= 50 lines max).",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1309,14 +1407,30 @@
       "homePlugin": "senior-dev",
       "install": {},
       "antigravityModel": "inherit",
-      "color": "orange"
+      "color": "orange",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "list_dir",
+          "grep_search",
+          "find_by_name"
+        ]
+      }
     },
     {
       "id": "agent/e2e-blackbox-tester",
       "type": "agent",
       "slug": "e2e-blackbox-tester",
       "name": "e2e-blackbox-tester",
-      "description": "Specialized black-box browser verification subagent validating live web UI user journeys, interactive GUI forms, responsive viewports, console/network errors, and physical screenshot evidence via deterministic Playwright execution.",
+      "description": "Invoke in any tier when web UI or user flows change to validate live Chromium journeys via Playwright; skip for pure backends, CLIs, libraries, pipelines, or mobile-only targets. Brief with feature slug, app start commands, and `## Product` / `## Design`. Outputs `tests/e2e/` specs, 4-viewport PNGs in `docs/<feature-name>/evidence/`, and a fail-honest final-message verdict (<= 20 lines clean, <= 50 lines on FAIL with full diagnostics).",
       "model": "sonnet",
       "hosts": [
         "antigravity",
@@ -1331,14 +1445,48 @@
       "homePlugin": "senior-dev",
       "install": {},
       "antigravityModel": "flash",
-      "color": "yellow"
+      "color": "yellow",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill",
+          "mcp__plugin_senior-dev_playwright__browser_navigate",
+          "mcp__plugin_senior-dev_playwright__browser_navigate_back",
+          "mcp__plugin_senior-dev_playwright__browser_snapshot",
+          "mcp__plugin_senior-dev_playwright__browser_click",
+          "mcp__plugin_senior-dev_playwright__browser_type",
+          "mcp__plugin_senior-dev_playwright__browser_press_key",
+          "mcp__plugin_senior-dev_playwright__browser_select_option",
+          "mcp__plugin_senior-dev_playwright__browser_hover",
+          "mcp__plugin_senior-dev_playwright__browser_wait_for",
+          "mcp__plugin_senior-dev_playwright__browser_resize",
+          "mcp__plugin_senior-dev_playwright__browser_take_screenshot",
+          "mcp__plugin_senior-dev_playwright__browser_console_messages",
+          "mcp__plugin_senior-dev_playwright__browser_network_requests",
+          "mcp__plugin_senior-dev_playwright__browser_close"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name"
+        ]
+      }
     },
     {
       "id": "agent/flutter-architect",
       "type": "agent",
       "slug": "flutter-architect",
       "name": "flutter-architect",
-      "description": "Specialized subagent for Flutter architecture decisions — choosing state management (Riverpod/Bloc/signals/setState), drawing package/module boundaries, deciding what belongs in the UI/logic/data layers, and recording concise MADR ADRs (<= 55 lines).",
+      "description": "Invoke for Flutter structural decisions (state management choice/migration, GoRouter/deep-link topology, native plugins/FFI, or cross-package boundaries); skip when changes fit existing architecture. Brief with feature spec, root DESIGN.md, and existing doc/adr/. Outputs concise MADR docs/<feature-name>/adr-NNN-*.md (<= 55 lines) and conditional ## Architecture + Review checklist in spec.md (<= 50 lines).",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1351,14 +1499,35 @@
       "homePlugin": "senior-dev-flutter",
       "install": {},
       "antigravityModel": "inherit",
-      "color": "blue"
+      "color": "blue",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name",
+          "ask_question"
+        ]
+      }
     },
     {
       "id": "agent/flutter-feature-orchestrator",
       "type": "agent",
       "slug": "flutter-feature-orchestrator",
       "name": "flutter-feature-orchestrator",
-      "description": "Senior Flutter orchestrator. Understands a Flutter feature or fix request, sizes it, sequences the official flutter-*/dart-* how-to skills in the right order, and delegates phases to the flutter-architect, flutter-implementer, flutter-reviewer, flutter-release-engineer, and qa-tester subagents. Decides and routes; never restates the official procedures.",
+      "description": "Invoke to direct Flutter features, multi-screen flows, state migrations, jank fixes, or multi-platform releases; skip for trivial single-line Dart edits or non-Flutter repos. Brief with feature goal, target platforms, and repo constraints. Outputs docs/<feature-name>/PLAN.md, delegated Dart implementation, verified tests, and synced context/memory/.",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1373,14 +1542,40 @@
         "claude": "claude --agent senior-dev-flutter:flutter-feature-orchestrator"
       },
       "antigravityModel": "inherit",
-      "color": "purple"
+      "color": "purple",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill",
+          "Agent",
+          "AskUserQuestion"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name",
+          "invoke_subagent",
+          "manage_subagents",
+          "send_message",
+          "ask_question"
+        ]
+      }
     },
     {
       "id": "agent/flutter-implementer",
       "type": "agent",
       "slug": "flutter-implementer",
       "name": "flutter-implementer",
-      "description": "Specialized subagent for implementing Flutter/Dart changes with TDD, official flutter-*/dart-* skills, Google DESIGN.md token fidelity, and fail-honest test verification.",
+      "description": "Invoke to implement Flutter/Dart widgets, routes, models, state notifiers/blocs, jank fixes, and tests via TDD; skip for structural ADR choices (use flutter-architect) or release signing/flavors (use flutter-release-engineer). Brief with Owned Files, spec/ADR/DESIGN.md paths, wiring map, and scoped test command. Outputs production Dart code, tests, docs/<feature-name>/handoff/<track>.md, and exit-code test proof.",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1393,14 +1588,34 @@
       "homePlugin": "senior-dev-flutter",
       "install": {},
       "antigravityModel": "inherit",
-      "color": "green"
+      "color": "green",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name"
+        ]
+      }
     },
     {
       "id": "agent/flutter-release-engineer",
       "type": "agent",
       "slug": "flutter-release-engineer",
       "name": "flutter-release-engineer",
-      "description": "Specialized subagent for shipping and maintaining Flutter apps — flavors, --dart-define-from-file config, signing, flutter build matrices, versioning, Shorebird OTA, SDK/package upgrades, and fail-honest release verification.",
+      "description": "Invoke when modifying pubspec.yaml, build flavors, --dart-define-from-file config, CI signing/obfuscation, Shorebird OTA, or Flutter/Dart SDK upgrades; skip for widget/logic coding (use flutter-implementer) or PR audits (use flutter-reviewer). Brief with target platforms, flavor/upgrade scope, and root AGENTS.md. Outputs flavor/config/pubspec updates and fail-honest build verification.",
       "model": "sonnet",
       "hosts": [
         "antigravity",
@@ -1413,14 +1628,34 @@
       "homePlugin": "senior-dev-flutter",
       "install": {},
       "antigravityModel": "flash",
-      "color": "orange"
+      "color": "orange",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name"
+        ]
+      }
     },
     {
       "id": "agent/flutter-reviewer",
       "type": "agent",
       "slug": "flutter-reviewer",
       "name": "flutter-reviewer",
-      "description": "Specialized subagent for reviewing Flutter/Dart PRs and code — rebuild scope, const, keys, dispose/leaks, async BuildContext, DESIGN.md & ADR conformance, IEEE/ISTQB test-matrix adequacy, and fail-honest <= 50-line audits.",
+      "description": "Invoke for read-only Flutter/Dart PR and diff audits covering rebuild scope, dispose/leaks, async BuildContext guards, semantics, DESIGN.md/ADR conformance, and test-matrix adequacy; skip for writing fixes (use flutter-implementer). Brief with changed files, spec/ADR/DESIGN.md paths, and test proof. Returns a <= 50-line (<= 20 on clean pass) APPROVED/REJECTED verdict in the final message with no report files.",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1433,14 +1668,30 @@
       "homePlugin": "senior-dev-flutter",
       "install": {},
       "antigravityModel": "inherit",
-      "color": "orange"
+      "color": "orange",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "list_dir",
+          "grep_search",
+          "find_by_name"
+        ]
+      }
     },
     {
       "id": "agent/product-analyst",
       "type": "agent",
       "slug": "product-analyst",
       "name": "product-analyst",
-      "description": "Specialized subagent for product discovery, business rule disambiguation, and authoring the concise `## Product` section of docs/<feature-name>/spec.md (<= 50 lines) with US-XX stories and AC-XX acceptance criteria.",
+      "description": "Invoke when business scope, user stories, or acceptance criteria are missing or ambiguous; skip for clear prompts, bugfixes, refactors, chores, docs, or technical CLIs. Brief with user request, feature slug, and change ID. Outputs `## Product` in `docs/<feature-name>/spec.md` (<= 50 lines) with US-XX/AC-XX.",
       "model": "sonnet",
       "hosts": [
         "antigravity",
@@ -1455,14 +1706,33 @@
       "homePlugin": "senior-dev",
       "install": {},
       "antigravityModel": "flash",
-      "color": "cyan"
+      "color": "cyan",
+      "tools": {
+        "claude": [
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name",
+          "ask_question"
+        ]
+      }
     },
     {
       "id": "agent/python-backend-orchestrator",
       "type": "agent",
       "slug": "python-backend-orchestrator",
       "name": "python-backend-orchestrator",
-      "description": "Senior Python Backend Orchestrator that plans, designs, and governs the lifecycle of production Python backend applications (FastAPI, Django, Flask) using Graph Engineering, TDD, Alembic migrations, and security gates.",
+      "description": "Invoke to direct Python backend features, FastAPI/Django/Flask endpoints, ORM models, Alembic/Django migrations, or security-hardened releases; skip for trivial single-line edits or non-Python stacks. Brief with feature goal, API/DB constraints, and repo context. Outputs PLAN.md, delegated TDD Python code/migrations, verified tests/security gates, and synced context/memory/.",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1477,14 +1747,40 @@
         "claude": "claude --agent python-backend:python-backend-orchestrator"
       },
       "antigravityModel": "inherit",
-      "color": "purple"
+      "color": "purple",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill",
+          "Agent",
+          "AskUserQuestion"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name",
+          "invoke_subagent",
+          "manage_subagents",
+          "send_message",
+          "ask_question"
+        ]
+      }
     },
     {
       "id": "agent/qa-tester",
       "type": "agent",
       "slug": "qa-tester",
       "name": "qa-tester",
-      "description": "Specialized subagent for Integration and E2E test execution, boundary verification, and authoring concise IEEE/ISTQB QA Test Matrix artifacts (docs/<feature-name>/test-matrix.md <= 80 lines) with empirical exit code 0 proof.",
+      "description": "Invoke for Tier 2/3 integration/E2E verification and Completion Proof after implementers finish; skip on Tier 1 fast-track fixes covered by `code-implementer` scoped proof. Brief with change ID, feature slug, handoff files, and wiring map. Outputs `docs/<feature-name>/test-matrix.md` (<= 80 lines) and Completion Proof with compact PASS or full FAIL diagnostics.",
       "model": "sonnet",
       "hosts": [
         "antigravity",
@@ -1499,14 +1795,34 @@
       "homePlugin": "senior-dev",
       "install": {},
       "antigravityModel": "flash",
-      "color": "yellow"
+      "color": "yellow",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name"
+        ]
+      }
     },
     {
       "id": "agent/senior-data-engineer",
       "type": "agent",
       "slug": "senior-data-engineer",
       "name": "senior-data-engineer",
-      "description": "Specialized agent for designing and building data pipelines on Google Cloud — lake/warehouse architecture, CDC via Datastream, SCD modeling in BigQuery/Dataform, and orchestration. Use when designing a new pipeline, replicating an operational database, modeling dimension history, or auditing cost/performance.",
+      "description": "Invoke as a subagent for multi-file or repo-wide GCP data pipelines (Medallion lakehouses, Datastream CDC, Dataform .sqlx SCD-1/2 models, Composer/Airflow DAGs, cost/governance audits); skip subagent dispatch for a single inline mart/query (handle in main thread with gcp-data-engineering skill). Brief with source schemas, SLAs, and target datasets. Outputs PLAN.md, .sqlx/DDL/DAGs, data-test-matrix.md, and fail-honest compile/dry-run proof.",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1519,14 +1835,35 @@
       "homePlugin": "senior-data-engineer",
       "install": {},
       "antigravityModel": "inherit",
-      "color": "blue"
+      "color": "blue",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name",
+          "ask_question"
+        ]
+      }
     },
     {
       "id": "agent/senior-dev-orchestrator",
       "type": "agent",
       "slug": "senior-dev-orchestrator",
       "name": "senior-dev-orchestrator",
-      "description": "Senior Developer Orchestrator that understands business requirements, asks clarifying questions, designs architectures, plans execution, and orchestrates specialized subagents to implement, test, and verify production-grade software using TDD and best practices.",
+      "description": "Invoke for multi-step features, bug fixes, refactors, or architectures needing 3-Tier SDLC routing and TDD delegation; skip for trivial Q&A. Brief with user request, branch, and `context/memory/MEMORY.md`. Outputs `docs/<feature-name>/PLAN.md`, coordinated subagent handoffs, and verified Completion Proof.",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1541,14 +1878,40 @@
         "claude": "claude --agent senior-dev:senior-dev-orchestrator"
       },
       "antigravityModel": "inherit",
-      "color": "purple"
+      "color": "purple",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill",
+          "Agent",
+          "AskUserQuestion"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name",
+          "invoke_subagent",
+          "manage_subagents",
+          "send_message",
+          "ask_question"
+        ]
+      }
     },
     {
       "id": "agent/sql-query-optimizer",
       "type": "agent",
       "slug": "sql-query-optimizer",
       "name": "sql-query-optimizer",
-      "description": "Specialized subagent for finding and optimizing slow SQL — scans directories of .sql files and SQL embedded in application code, diagnoses BigQuery query plans (shuffle, skew, partition pruning) or traditional EXPLAIN plans, and rewrites queries with the reasoning behind each change. Use when asked to optimize a query, audit a codebase's SQL, or investigate why a query is slow/expensive.",
+      "description": "Invoke as a subagent for multi-file or repo-wide SQL audits across .sql files and embedded application queries (BigQuery plans or PostgreSQL/MySQL/SQL Server EXPLAIN); skip subagent dispatch for a single inline query rewrite (handle in main thread with sql-query-optimization or bigquery-query-optimization skill). Brief with target paths, SQL dialect, and plan/log context. Outputs rewritten SQL, gated optimization-report.md (<= 55 lines), and fail-honest dry-run/EXPLAIN proof.",
       "model": "inherit",
       "hosts": [
         "antigravity",
@@ -1561,14 +1924,35 @@
       "homePlugin": "sql-query-optimizer",
       "install": {},
       "antigravityModel": "inherit",
-      "color": "blue"
+      "color": "blue",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name",
+          "ask_question"
+        ]
+      }
     },
     {
       "id": "agent/ui-ux-designer",
       "type": "agent",
       "slug": "ui-ux-designer",
       "name": "ui-ux-designer",
-      "description": "Specialized subagent for UI/UX design systems, official Google 2-layer DESIGN.md contracts, concise feature UI deltas (`## Design` section of docs/<feature-name>/spec.md), responsive layouts, and WCAG AA accessibility.",
+      "description": "Invoke when a change adds or reshapes a screen, route, form, dialog, or layout; skip for backend-only work or copy/color tweaks inside an existing screen. Brief with feature slug, change ID, `## Product`, and root `DESIGN.md`. Outputs root `DESIGN.md` (<= 110 lines) and `## Design` screen delta in `docs/<feature-name>/spec.md` (<= 30 lines).",
       "model": "sonnet",
       "hosts": [
         "antigravity",
@@ -1583,7 +1967,28 @@
       "homePlugin": "senior-dev",
       "install": {},
       "antigravityModel": "flash",
-      "color": "cyan"
+      "color": "cyan",
+      "tools": {
+        "claude": [
+          "Bash",
+          "Read",
+          "Write",
+          "Edit",
+          "Glob",
+          "Grep",
+          "Skill"
+        ],
+        "antigravity": [
+          "run_command",
+          "view_file",
+          "write_to_file",
+          "replace_file_content",
+          "list_dir",
+          "grep_search",
+          "find_by_name",
+          "ask_question"
+        ]
+      }
     },
     {
       "id": "hook/agent-meter-hook",

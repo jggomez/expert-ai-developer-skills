@@ -150,7 +150,10 @@ def format_claude_agent(content: str, name: str, plugin_name: str = "") -> str:
     fm, body = parse_frontmatter(content)
     is_orch = name in ORCHESTRATORS
     override = CLAUDE_AGENT_OVERRIDES.get(name, {})
-    tools = list(CLAUDE_ORCHESTRATOR_TOOLS if is_orch else CLAUDE_WORKER_TOOLS)
+    base_tools = override.get("tools")
+    if base_tools is None:
+        base_tools = CLAUDE_ORCHESTRATOR_TOOLS if is_orch else CLAUDE_WORKER_TOOLS
+    tools = list(base_tools)
     tools += [t for t in override.get("extra_tools", []) if t not in tools]
 
     color = override.get("color")

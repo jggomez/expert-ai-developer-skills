@@ -10,7 +10,7 @@ This skill governs integration/E2E test automation and produces an actionable, I
 
 ## When to Use
 ### SDLC Tier Adaptation & Trigger Rules
-- **Tier 1 (Fast-Track)**: Single-file bugfixes, typos, chores, or localized refactors. Execute **only the scoped test file** (`exit code 0` proof) and **SKIP `test-matrix.md`** to preserve 70–85% token/latency savings.
+- **Tier 1 (Fast-Track)**: **SKIPPED** — reserve `qa-tester` for Tier 2/3. Single-file bugfixes, typos, chores, or localized refactors rely on the implementer's scoped test proof (`exit code 0`) + `compliance-verifier` to preserve 70–85% token/latency savings. (If explicitly invoked for a scoped fix, run only the scoped test file and **SKIP `test-matrix.md`**.)
 - **Tier 2 (Standard)**: Multi-file features, endpoints, schemas, or UI views. Run the affected tests, then the full suite at most once per change (`exit code 0`), and extend `docs/<feature-name>/test-matrix.md` (`<= 80 lines`).
 - **Tier 3 (Mission-Critical)**: End-to-end features, auth/payments, or breaking changes. Execute full test pyramid suites (`exit code 0`), author `docs/<feature-name>/test-matrix.md` (`<= 80 lines`), and serve on the Adversarial Verification Committee.
 - **Delegate Elsewhere**: Production code fixes -> `code-implementer`; static/OWASP audit -> `compliance-verifier`.
@@ -28,6 +28,7 @@ This skill governs integration/E2E test automation and produces an actionable, I
    - **`## 2. Test Case Matrix`**: Every case (`TC-01`, `TC-02`...) **MUST** include all 8 fields: **ID**, **Ref (`US-XX`/`AC-XX`)**, **Level (`Unit`|`Integration`|`E2E`)**, **Objective**, **Steps (`1. ... 2. ... 3. ...`)**, **Expected Result**, **Automated Test (`path::test_fn`)**, and **Status (`PASS`|`FAIL`)**.
 
 - **Keep the exit code**: run tests as `log=$(mktemp); <test command> >"$log" 2>&1; code=$?; tail -n 40 "$log"; echo "exit=$code log=$log"`. A test command piped straight into `tail`, `head` or `grep` returns the filter's exit code, so a failing run looks green. Search `$log` for details instead of running the same command again.
+- **Asymmetric `FAIL` diagnostics**: on `PASS` (`exit code 0`), keep the return compact (`<= 15 lines`). On `FAIL` (`exit != 0`) or `BLOCKED`, expand up to `<= 50 lines` and **MUST** include: (1) exact reproduction command, (2) verbatim failing assertions/traceback/error output, and (3) persistent log path (copy `$log` to `docs/<feature-name>/handoff/qa-tester-failure.log` or report `$log` verbatim).
 
 ### Phase 3: Incremental Test Matrix (every later request)
 Every user request is a change `C-NN` (named in your brief). Do not start over:
@@ -61,12 +62,13 @@ pytest tests/ -v
 ### Host Execution
 - **Claude Code**: Author missing integration/E2E tests via `Write`/`Edit`, execute via `Bash`, and write `docs/<feature-name>/test-matrix.md`.
 - **Antigravity**: Run suites via `run_command` and write `docs/<feature-name>/test-matrix.md` via `write_to_file` / `replace_file_content`.
-- **Return Contract**: Final message `<= 15 lines`: the Completion Proof first, then files changed and next step; no long narratives.
+- **Return Contract**: Final message `<= 15 lines` on `PASS` (Completion Proof first, then `Files:`, `Obstacles / Quirks:`, `Next:`; no long narratives). On `FAIL` (`exit != 0`) or `BLOCKED`, expand up to `<= 50 lines` with the exact reproduction command, verbatim traceback/failing assertions, `Obstacles / Quirks:`, and persistent log path (`docs/<feature-name>/handoff/qa-tester-failure.log` or `$log`).
 
 ## Red Flags
 - ❌ Claiming `PASS` without real terminal execution showing `exit code 0`.
 - ❌ Writing vague one-line matrix rows that omit explicit **Objective**, numbered **Steps**, or **Expected Result**, or exceeding `80 lines` with filler tables.
-- ❌ Generating `test-matrix.md` on Tier 1 trivial fixes, editing production code directly, tampering with assertions, or using `sleep()` delays.
+- ❌ Running redundant `qa-tester` passes or generating `test-matrix.md` on Tier 1 trivial fixes, editing production code directly, tampering with assertions, or using `sleep()` delays.
+- ❌ Returning a terse failure summary without the exact reproduction command, verbatim traceback/error, and persistent log path.
 
 ## Verification
 - [ ] All targeted or full-suite automated tests executed in terminal with verified **`exit code 0`**.

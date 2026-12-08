@@ -5,7 +5,7 @@ Claude Code copy different from the Antigravity one is declared here, in one pla
 
 * translation of Antigravity tool names / syntax into Claude Code equivalents,
 * plugin dependencies (Claude Code `plugin.json` "dependencies") instead of copied agents,
-* per-agent overrides (preloaded skills, model, extra tools),
+* per-agent overrides (preloaded skills, model, tools, extra tools),
 * Claude-only runtime appendices added to agent bodies,
 * which plugins receive the shared hook library.
 """
@@ -123,6 +123,8 @@ def claude_excluded_skills(plugin: str, skills_by_plugin: dict[str, list[str]]) 
 # --------------------------------------------------------------------------------------
 # 3. Agent overrides for Claude Code
 # --------------------------------------------------------------------------------------
+CLAUDE_READ_BASH_TOOLS = ["Bash", "Read", "Glob", "Grep", "Skill"]
+CLAUDE_DOC_WRITER_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Skill"]
 CLAUDE_WORKER_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill"]
 # AskUserQuestion only works on the main thread (`claude --agent ...`); subagents drop it.
 CLAUDE_ORCHESTRATOR_TOOLS = CLAUDE_WORKER_TOOLS + ["Agent", "AskUserQuestion"]
@@ -169,7 +171,7 @@ CLAUDE_AGENT_OVERRIDES = {
     "senior-dev-orchestrator": {"skills": ["senior-dev-orchestrator", "loop-engineering"], "color": "purple"},
     "flutter-feature-orchestrator": {"skills": ["flutter-senior-orchestration", "loop-engineering"], "color": "purple"},
     "python-backend-orchestrator": {"skills": ["loop-engineering"], "color": "purple"},
-    "product-analyst": {"model": "sonnet", "color": "cyan"},
+    "product-analyst": {"model": "sonnet", "tools": CLAUDE_DOC_WRITER_TOOLS, "color": "cyan"},
     "ui-ux-designer": {"model": "sonnet", "color": "cyan"},
     "architect-engineer": {"color": "blue"},
     "flutter-architect": {"color": "blue"},
@@ -179,11 +181,11 @@ CLAUDE_AGENT_OVERRIDES = {
     "flutter-implementer": {"color": "green"},
     "qa-tester": {"model": "sonnet", "color": "yellow"},
     "e2e-blackbox-tester": {"model": "sonnet", "extra_tools": PLAYWRIGHT_MCP_TOOLS, "color": "yellow"},
-    "critic": {"skills": ["code-critic"], "color": "orange"},
-    "flutter-reviewer": {"color": "orange"},
+    "critic": {"skills": ["code-critic"], "tools": CLAUDE_READ_BASH_TOOLS, "color": "orange"},
+    "flutter-reviewer": {"tools": CLAUDE_READ_BASH_TOOLS, "color": "orange"},
     "flutter-release-engineer": {"model": "sonnet", "color": "orange"},
     "challenger": {"skills": ["adversarial-challenger"], "color": "red"},
-    "compliance-verifier": {"skills": ["compliance-verifier"], "model": "sonnet", "color": "red"},
+    "compliance-verifier": {"skills": ["compliance-verifier"], "model": "sonnet", "tools": CLAUDE_READ_BASH_TOOLS, "color": "red"},
     "context-keeper": {"model": "haiku", "color": "pink"},
 }
 

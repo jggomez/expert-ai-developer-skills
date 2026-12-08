@@ -5,10 +5,11 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../../LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Claude%20Code-orange?style=flat-square)](../../../docs/claude-code-installation.md)
 
-`multi-agent-ops` helps one session coordinate several workers safely. `loop-engineering` covers 3-tier
-triage, parallel builds on disjoint files (Mode A) or git worktrees (Mode B), and a 3-iteration
-self-correction cap. `repo-research` maps a codebase into a short context file. A `PreToolUse` hook
-stops `Read` calls that would flood the context window.
+`multi-agent-ops` helps one session coordinate several workers safely. `loop-engineering` covers
+risk-based triage with fast-track small fixes, parallel builds on separate files or isolated git
+worktrees, dedicated verifier pairing for parallel teams, concise handoffs with full failure details,
+and a 3-round fix cap in Claude Code Agent Teams. `repo-research` maps a codebase into a short context
+file, and a `PreToolUse` hook stops `Read` calls that would flood the context window.
 
 ## Requirements
 
@@ -39,7 +40,7 @@ Audit the open feature branches for quality gate failures.
 
 | Skill | Purpose |
 | :--- | :--- |
-| **`loop-engineering`** | 3-tier SDLC triage, root `AGENTS.md` bootstrap, Mode A / Mode B parallel workers, 3-loop self-correction. Scripts: `run_parallel_agents.py` (one `../worktree-<task>` per task, optional `tasks.json`), `pr_cron_reviewer.py` (feature branch audit). |
+| **`loop-engineering`** | Risk-based triage with fast small fixes, root `AGENTS.md` bootstrap, parallel file or worktree isolation, dedicated verifier pairing, Agent Teams fix loops, and clear pass/fail handoffs with a 3-round cap. Scripts: `run_parallel_agents.py` and `pr_cron_reviewer.py`. |
 | **`repo-research`** | Maps structure, stack, commands and invariants into `.agents/rules/project-context.md` (`<= 80` lines) and syncs root `AGENTS.md` and `context/memory/MEMORY.md`. Script: `repo_analyzer.py`. |
 
 ### Hooks
@@ -50,6 +51,12 @@ Audit the open feature branches for quality gate failures.
 
 ## How it works
 
+### Parallel teamwork & handoffs
+- **Dedicated verifier pairing:** Pair one read-only verifier with every 2–4 parallel workers so reviews happen continuously instead of piling up at the end.
+- **Reference prior notes:** Point teammates to earlier team messages or track handoff files instead of repeating long summaries.
+- **Direct fix loops & clear failure output:** In Claude Code Agent Teams, verifiers send fix requests straight back to the author for up to 3 rounds without editing code themselves. Passing checks stay brief, while failures include exact reproduction commands, full errors, and log paths.
+
+### Context guard hook
 1. Every `Read` call passes through `context-guard-gate.js` (15 s timeout).
 2. Images and PDFs (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.pdf`) are always allowed.
 3. Binary extensions are always denied: `.ico`, `.zip`, `.tar`, `.gz`, `.exe`, `.bin`, `.dylib`, `.so`, `.dll`, `.a`, `.pyc`, `.class`, `.jar`.

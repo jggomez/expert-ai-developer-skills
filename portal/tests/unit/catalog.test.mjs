@@ -60,6 +60,24 @@ describe('buildCatalog on the real repository', () => {
       antigravityModel: 'flash_lite',
     });
   });
+
+  it('extracts least-privilege tool lists for every agent across both hosts', () => {
+    const agents = catalog.items.filter((i) => i.type === 'agent');
+    for (const agent of agents) {
+      expect(agent.tools?.claude?.length, `${agent.id} claude tools`).toBeGreaterThan(0);
+      expect(agent.tools?.antigravity?.length, `${agent.id} antigravity tools`).toBeGreaterThan(0);
+    }
+    for (const slug of ['critic', 'compliance-verifier', 'flutter-reviewer']) {
+      const reviewer = catalog.items.find((i) => i.id === `agent/${slug}`);
+      expect(reviewer.tools.claude).not.toContain('Write');
+      expect(reviewer.tools.claude).not.toContain('Edit');
+      expect(reviewer.tools.antigravity).not.toContain('write_to_file');
+      expect(reviewer.tools.antigravity).not.toContain('replace_file_content');
+    }
+    const analyst = catalog.items.find((i) => i.id === 'agent/product-analyst');
+    expect(analyst.tools.claude).not.toContain('Bash');
+    expect(analyst.tools.antigravity).not.toContain('run_command');
+  });
 });
 
 describe('buildCatalog on a minimal fixture', () => {
@@ -93,13 +111,13 @@ describe('buildCatalog on a minimal fixture', () => {
     writeFileSync(join(root, 'plugins', 'claude', 'p1', '.claude-plugin', 'plugin.json'), '{"name":"p1","description":"Plugin one."}');
     writeFileSync(
       join(root, 'plugins', 'claude', 'p1', 'agents', 'helper.md'),
-      '---\nname: helper\ndescription: Claude helper.\nmodel: haiku\ncolor: cyan\n---\n# Helper\n',
+      '---\nname: helper\ndescription: Claude helper.\nmodel: haiku\ncolor: cyan\ntools:\n  - Read\n  - Grep\n---\n# Helper\n',
     );
     mkdirSync(join(root, 'plugins', 'antigravity', 'p1', 'agents'), { recursive: true });
     writeFileSync(join(root, 'plugins', 'antigravity', 'p1', 'plugin.json'), '{"name":"p1","description":"Plugin one."}');
     writeFileSync(
       join(root, 'plugins', 'antigravity', 'p1', 'agents', 'helper.md'),
-      '---\nname: helper\ndescription: AGY helper.\nmodel: flash_lite\n---\n# Helper\n',
+      '---\nname: helper\ndescription: AGY helper.\nmodel: flash_lite\ntools:\n  - view_file\n  - grep_search\n---\n# Helper\n',
     );
     // Act
     const catalog = buildCatalog(root);
@@ -109,6 +127,10 @@ describe('buildCatalog on a minimal fixture', () => {
       model: 'haiku',
       antigravityModel: 'flash_lite',
       color: 'cyan',
+      tools: {
+        claude: ['Read', 'Grep'],
+        antigravity: ['view_file', 'grep_search'],
+      },
       hosts: ['antigravity', 'claude'],
     });
   });

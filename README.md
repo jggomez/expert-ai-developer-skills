@@ -42,9 +42,11 @@ Senior AI Dev Kit ships the same engineering workflow for two hosts, **Claude Co
 
 ## Features
 
-- **Risk-based workflow & Tier 3 Plan Audit.** Tasks are triaged into three tiers: small fixes skip discovery and review committees; risky changes get full discovery, a read-only `critic` plan audit before user sign-off, and adversarial review. Every new request is triaged again on its own.
+- **Fast small fixes, thorough critical reviews.** Trivial single-file fixes skip discovery and redundant QA steps while multi-file and high-risk changes get full QA, a pre-build plan audit, and adversarial review. Every new request is triaged on its own.
 - **Incremental testing.** The QA matrix grows with each change, only affected tests run, and the full suite runs at most once per change.
-- **Specialist subagents.** Orchestrators delegate to product analyst, UI/UX designer, architect, implementer, QA tester, critic, challenger, E2E black-box tester and compliance verifier.
+- **Role-based specialist permissions.** Orchestrators delegate to 19 focused agents with scoped permissions: reviewers are read-only and cannot edit code, product discovery writes specs without shell access, and build workers run without interrupting you.
+- **Clear failure output.** Workers and reviewers return short summaries when checks pass, and expand with full error output, reproduction commands, and log paths when something fails so fixes happen fast.
+- **Smooth parallel teamwork.** Large parallel tasks pair a dedicated read-only verifier with every 2–4 workers, reference prior notes instead of repeating summaries, and route fix requests directly back to the author on Antigravity `/swarm` or Claude Code Agent Teams.
 - **Dynamic model routing & visual agent colors.** Orchestrators pick rolling model tiers per task slice (`Quality > Savings`, auto-escalating on retries) with no hardcoded model IDs, and Claude Code subagents ship with role-based terminal badge colors.
 - **Self-fixing hooks & guardrails.** Hooks block code edits without a `PLAN.md`, block commits to protected branches, and run the test suite before a turn can end—with denials that explain *what failed*, *why*, and the exact `Fix:`.
 - **Diff-Truth & scope checks.** `check_scope.py` compares the real git diff against `PLAN.md` and handoffs; Completion Proof records `Scope`, `Decisions`, and explicit lifecycle states (`verified-local`, `committed`, `pr-draft`, `merged`, `deployed`).
@@ -82,7 +84,7 @@ cd expert-ai-developer-skills
 agy plugin install ./plugins/antigravity/senior-dev
 ```
 
-See [plugins/README.md](plugins/README.md) to install the full suite.
+See [plugins/README.md](plugins/README.md) to install the full suite. To run parallel tasks with `/swarm`, start `/swarm` from a normal Antigravity session with your plugins installed—hooks, rules, skills, and `context/memory/` stay active automatically.
 
 ### Standalone skills
 
@@ -122,6 +124,8 @@ npx skills add jggomez/expert-ai-developer-skills --skill python-expert
 | Adversarial | `red` | `inherit` / `inherit` | `challenger` |
 | Compliance | `red` | `inherit` / `sonnet` | `compliance-verifier` |
 | Memory | `pink` | `flash_lite` / `haiku` | `context-keeper` |
+
+Each of the 19 agents has clear routing triggers and role-based permissions: reviewers are read-only and cannot edit code, product discovery writes specs without shell access, and build workers run non-interactively.
 
 ## Skills
 
@@ -175,7 +179,7 @@ flowchart LR
     E -->|approved| F[Ship<br/>commit + memory update]
 ```
 
-Every task starts with a `PLAN.md`. Discovery writes a single `docs/<feature-name>/spec.md`; implementers work on disjoint files or, when they must share files, separate git worktrees (in Claude Code set `"worktree": {"baseRef": "head"}`, see [docs/claude-code-installation.md](docs/claude-code-installation.md#parallel-workers-in-their-own-worktree)); reviewers return verdicts instead of writing report files. Full description: [docs/architecture.md](docs/architecture.md). Operating rules for agents: [AGENTS.md](AGENTS.md).
+Every task starts with a `PLAN.md`. Trivial single-file fixes skip discovery and redundant QA steps—the implementer verifies its own scoped tests before a compliance or code review—while multi-file and critical changes run full QA. Discovery writes a single `docs/<feature-name>/spec.md`, and implementers work on separate files or isolated git worktrees when files overlap; in Claude Code set `"worktree": {"baseRef": "head"}` as shown in [docs/claude-code-installation.md](docs/claude-code-installation.md#parallel-workers-in-their-own-worktree). Parallel builds pair one read-only verifier with every 2–4 workers, reference prior handoff notes instead of repeating summaries, and send fix requests directly back to the author on `/swarm` or Agent Teams for up to 3 rounds. Reviewers return short verdicts when checks pass and full error output with reproduction steps when something fails, without writing extra report files. Full description: [docs/architecture.md](docs/architecture.md). Operating rules for agents: [AGENTS.md](AGENTS.md).
 
 ### Dynamic model routing
 

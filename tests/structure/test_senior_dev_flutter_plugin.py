@@ -102,7 +102,23 @@ def test_all_five_agents_are_host_neutral():
         fm = yaml.safe_load(_read(f"agents/{name}.md").split("---", 2)[1])
         assert fm["name"] == name, name
         assert isinstance(fm["subagent"], bool) and isinstance(fm["mainAgent"], bool), name
-        assert isinstance(fm.get("tools"), list) and "write_to_file" in fm["tools"], f"{name} must declare tools with write_to_file"
+        tools = fm.get("tools")
+        assert isinstance(tools, list) and tools, f"{name} must declare a non-empty tools list"
+        if name == "flutter-reviewer":
+            assert {"run_command", "view_file"} <= set(tools), f"{name} must declare read-only audit tools"
+            assert {"write_to_file", "replace_file_content"}.isdisjoint(tools), (
+                f"{name} is a read-only reviewer and must not declare write tools"
+            )
+            claude_fm = yaml.safe_load(
+                open(os.path.join(CLAUDE_PLUGIN, "agents", f"{name}.md"), encoding="utf-8").read().split("---", 2)[1]
+            )
+            claude_tools = set(claude_fm.get("tools", []))
+            assert {"Bash", "Read", "Glob", "Grep"} <= claude_tools, f"claude/{name} missing read-only tools"
+            assert {"Write", "Edit"}.isdisjoint(claude_tools), f"claude/{name} must not declare Write/Edit"
+        else:
+            assert {"run_command", "view_file", "write_to_file", "replace_file_content"} <= set(tools), (
+                f"{name} must declare execution and file tools"
+            )
         expected = "flash" if name == "flutter-release-engineer" else "inherit"
         assert fm["model"] == expected, name
         assert fm["commandExecutionPolicy"] in ("off", "auto", "eager"), name

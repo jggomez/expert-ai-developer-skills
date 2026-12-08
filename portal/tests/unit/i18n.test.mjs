@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AGENT_COLOR_LABELS, LANGS, MODEL_ROUTING, MODEL_ROUTING_PLUGINS, PIPELINE, UI, KINDS, KIND_LABELS, KIND_BLURBS, catalogItems, formatAgentModels, getItem, itemText, swapLangPath, translations } from '../../src/lib/site.mjs';
+import { AGENT_COLOR_LABELS, LANGS, MODEL_ROUTING, MODEL_ROUTING_PLUGINS, PIPELINE, UI, KINDS, KIND_LABELS, KIND_BLURBS, catalogItems, formatAgentModels, formatAgentTools, getItem, itemText, swapLangPath, translations } from '../../src/lib/site.mjs';
 
 describe('bilingual content', () => {
   it.each(LANGS)('has a %s title, summary and use for every catalog item', (lang) => {
@@ -80,6 +80,18 @@ describe('bilingual content', () => {
     expect(formatAgentModels({ model: 'haiku' })).toBe('Claude: haiku');
     expect(formatAgentModels({ antigravityModel: 'pro' })).toBe('Antigravity: pro');
     expect(formatAgentModels({})).toBe('');
+  });
+
+  it('formats agent tool lists and compacts repeated MCP server tools', () => {
+    expect(
+      formatAgentTools([
+        'Bash',
+        'Read',
+        'mcp__plugin_senior-dev_playwright__browser_navigate',
+        'mcp__plugin_senior-dev_playwright__browser_click',
+      ]),
+    ).toEqual(['Bash', 'Read', 'playwright MCP (2)']);
+    expect(formatAgentTools([])).toEqual([]);
   });
 });
 

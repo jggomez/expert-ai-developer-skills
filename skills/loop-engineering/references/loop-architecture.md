@@ -63,3 +63,16 @@ A key pattern in Loop Engineering is the **Automated Auditor Loop**:
   git diff origin/main...feature/add-oauth-flow
   ```
 - **Self-Repair Loop**: If the Reviewer detects compile errors or test failures, it notifies the Manager. The Manager instructs the Worker to check out the branch, fix the issues, and update the PR. This cycle repeats until all quality gates pass.
+
+---
+
+## 4. Pod Verifier Ratio & Native Public Board Coordination
+
+When scaling parallel execution beyond a single implementer, apply three lightweight coordination rules (zero extra scripts or hooks required):
+
+- **Verifier Ratio (1 per 2–4 authors)**: On `>= 2` substantial parallel tracks (split into pods at `>= 4`), pair 1 read-only/QA verifier per 2–4 authors so verification runs continuously alongside implementation instead of queuing behind a single end-of-phase bottleneck.
+- **Cite by Reference, Never Copy-Paste**: Point workers and verifiers to `#seq` (on a native board) or `docs/<feature-name>/handoff/<track>.md` instead of pasting or re-summarizing another worker's report into prompts or replies.
+- **Public Native Board & Direct Verifier -> Author `[fix]` Loop**:
+  - When the host provides a live board or team messaging runtime (Antigravity `/swarm` or Claude Code Agent Teams), keep assignments, cross-worker questions, diff summaries, and test results public with `@name`/`@group`/`@all`.
+  - Verifiers send `[fix]` findings directly to `@<author>` (max 3 rounds; verifiers stay strictly read-only and never edit code), notifying the coordinator only on final verdict or an unresolvable blocker.
+  - Outside reactive runtimes, keep lightweight file handoffs in `docs/<feature-name>/handoff/<track>.md` without extra board scripts.
