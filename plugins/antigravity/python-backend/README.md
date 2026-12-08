@@ -55,8 +55,8 @@ The gates apply once the plugin is installed. Try "commit this directly to main"
 
 **Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `invoke_subagent(..., Model="inherit"|"pro"|"flash"|"flash_lite")` — `inherit` tracks your active flagship model for architecture, code, and reviews; `flash` handles bounded low-risk slices and checklist/QA work; `flash_lite` handles memory and docs bookkeeping. Any subagent on a lighter tier auto-escalates to `inherit` on retry `>= 2`.
 
-- **Least-privilege tools & routing descriptions:** Every agent carries specific, routing-oriented `description:` frontmatter and role-scoped tools—`critic` and `compliance-verifier` are read-only + `run_command` (no `write_to_file`/`replace_file_content` or `ask_question`), `product-analyst` is doc-only (no `run_command`), and non-interactive workers (`code-implementer`, `qa-tester`) omit `ask_question`.
-- **Structured `Return Contract` & asymmetric `FAIL` diagnostics:** Workers return `<= 15` lines on `PASS` with literal keys (including `Obstacles / Quirks:`) and write `docs/<feature-name>/handoff/<track>.md`; reviewers return `<= 20` lines on clean pass (`<= 50` max) with literal keys. On `FAIL`/`BLOCKED`, workers and test/adversarial runners expand up to `<= 50` lines with the exact reproduction command, verbatim error/traceback, and persistent log path.
+- **Role-based permissions:** Reviewers (`critic` and `compliance-verifier`) are read-only and cannot edit code, `product-analyst` writes specs without shell access, and build or QA workers run without pausing for interactive prompts.
+- **Clear failure output:** Workers and reviewers return brief summaries when checks pass—without writing extra report files—and expand with full error details, reproduction commands, and log paths when something fails so fixes happen fast.
 
 The nine specialists are synced copies of the `senior-dev` agents (`scripts/sync_agents.py`). Edit them in [`../senior-dev/agents/`](../senior-dev/agents/), not here.
 
@@ -77,7 +77,7 @@ The nine specialists are synced copies of the `senior-dev` agents (`scripts/sync
 | **`refactoring-code-expert`** | Behavior-preserving structural refactoring |
 | **`context-capture`** | Write cross-session memory and `mistakes.md` (`log_mistake.py`, Rule of 2) to `context/memory/` at the end of a milestone |
 | **`context-restore`** | Read `context/memory/MEMORY.md` and `mistakes.md` at session start |
-| **`loop-engineering`** | Tier routing (lean Tier 1 skipping redundant `qa-tester`), parallel isolation, pod-verifier ratio (1 per 2–4 authors), `#seq`/handoff citations, native `/swarm` `[fix]` loops |
+| **`loop-engineering`** | Fast-track tier routing, parallel worker isolation, dedicated verifier pairing, and `/swarm` fix loops |
 | **`product-analyst`** | Used by the bundled `product-analyst` agent |
 | **`ui-ux-designer`** | Used by the bundled `ui-ux-designer` agent |
 | **`code-implementer`** | Used by the bundled `code-implementer` agent |
@@ -118,8 +118,8 @@ Registered in the `python-backend-safety-gates` group of `hooks.json`.
 
 1. The orchestrator restores `context/memory/MEMORY.md` (and `mistakes.md`) and writes a short `PLAN.md` with a tier and an API / migration triage table.
 2. Tier 2 and 3 run only the discovery specialists the plan justifies, then pause for your approval. Under Evidence-vs-Ask, agents decide from code/spec evidence and record choices under `Decisions` instead of over-asking; each new message is triaged again as a new change.
-3. Migrations and shared settings change first in one committed step; parallel vertical slices (router, service, repository, tests) own disjoint files, pair 1 read-only/QA verifier per 2–4 authors (splitting into pods at `>= 4` tracks), and cite `#seq` or `docs/<feature-name>/handoff/<track>.md` instead of copy-pasting summaries. On Antigravity `/swarm`, verifiers send `[fix]` findings directly to `@<author>` (max 3 rounds; verifiers never edit code). Worktrees are a last resort.
-4. Tier 1 skips redundant `qa-tester` (`code-implementer` scoped test proof + `compliance-verifier`; `qa-tester` is reserved for Tier 2/3). Tier 2/3 run QA, compliance, and, for high-risk changes, adversarial reviewers—checking Diff-Truth (`check_scope.py`) and emitting Completion Proof (`Scope`, `Decisions`). Only affected tests run; the full suite runs once per change.
+3. Migrations and shared settings change first in one committed step; parallel vertical slices (router, service, repository, tests) then edit separate files. Large parallel runs pair one read-only verifier with every 2–4 workers, reference prior notes instead of repeating summaries, and route fix requests directly back to the author on Antigravity `/swarm` for up to 3 rounds. Worktrees are a last resort.
+4. Trivial single-file fixes skip redundant QA steps—`code-implementer` verifies its scoped tests before `compliance-verifier` signs off—while multi-file and critical changes run QA, compliance, and adversarial reviewers for high-risk work. Verification checks Diff-Truth (`check_scope.py`) and emits a completion proof; only affected tests run, and the full suite runs once per change.
 5. The milestone is saved to `context/memory/`, logging recurring mistakes in `mistakes.md` via `log_mistake.py` (Rule of 2).
 
 The full lifecycle is described in the root [README](../../../README.md) and [AGENTS.md](../../../AGENTS.md).

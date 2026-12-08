@@ -42,7 +42,7 @@ Use the code-implementer agent to build the new endpoint with TDD.
 Ask the compliance-verifier agent for a release-readiness verdict on this branch.
 ```
 
-To run parallel swarm work in Antigravity, start `/swarm` from a normal session with `senior-dev` installed—plugin hooks, rules, skills, and `context/memory/` stay active automatically without conflicting orchestrators.
+To run parallel tasks with `/swarm`, start `/swarm` from a normal Antigravity session with `senior-dev` installed—hooks, rules, skills, and `context/memory/` stay active automatically.
 
 ## What's included
 
@@ -65,8 +65,8 @@ To run parallel swarm work in Antigravity, start `/swarm` from a normal session 
 
 **Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `invoke_subagent(..., Model="inherit"|"pro"|"flash"|"flash_lite")` — `inherit` tracks your active flagship model for architecture, code, and reviews; `flash` handles bounded low-risk slices and checklist/QA work; `flash_lite` handles memory and docs bookkeeping. Any subagent on a lighter tier auto-escalates to `inherit` on retry `>= 2`.
 
-- **Least-privilege tools & routing descriptions:** Every agent carries specific, routing-oriented `description:` frontmatter and role-scoped tools—`critic` and `compliance-verifier` are read-only + `run_command` (no `write_to_file`/`replace_file_content` or `ask_question`), `product-analyst` is doc-only (no `run_command`), and non-interactive workers (`code-implementer`, `qa-tester`) omit `ask_question`.
-- **Structured `Return Contract` & asymmetric `FAIL` diagnostics:** Workers return `<= 15` lines on `PASS` with literal keys (`Status:`, `Files:`, `Verification:`, `Obstacles / Quirks:`, `Next:`) and persist track handoffs in `docs/<feature-name>/handoff/<track>.md`. Reviewers return `<= 20` lines on clean pass (`<= 50` max) using literal keys (`Verdict:`, `Findings:`, `Required Fixes:`, `Obstacles / Quirks:`, `Checklist:`) instead of report files. On `FAIL`/`BLOCKED`, workers and test/adversarial runners expand up to `<= 50` lines with the exact reproduction command, verbatim traceback/error, and persistent log path.
+- **Role-based permissions:** Reviewers (`critic` and `compliance-verifier`) are read-only and cannot edit code, `product-analyst` writes specs without shell access, and build or QA workers run without pausing for interactive prompts.
+- **Clear failure output:** Workers and reviewers return brief summaries when checks pass—without writing extra report files—and expand with full error details, reproduction commands, and log paths when something fails so fixes happen fast.
 
 ### Rules
 
@@ -77,14 +77,14 @@ To run parallel swarm work in Antigravity, start `/swarm` from a normal session 
 | Skill | Purpose |
 | :--- | :--- |
 | **`senior-dev-orchestrator`** | SDLC orchestration: tier routing, gated dispatch, parallel TDD, memory |
-| **`loop-engineering`** | Tier state machine (lean Tier 1 skipping redundant `qa-tester`), worker isolation, pod-verifier ratio (1 per 2–4 authors), `#seq`/handoff citations, native `/swarm` `[fix]` loops |
+| **`loop-engineering`** | Fast-track tier routing, parallel worker isolation, dedicated verifier pairing, and `/swarm` fix loops |
 | **`product-analyst`** | `## Product` section with user stories and acceptance criteria |
 | **`ui-ux-designer`** | `DESIGN.md` contracts, design tokens, `## Design` deltas |
 | **`senior-architect-engineering`** | MADR decision records and `## Architecture` section |
 | **`code-implementer`** | TDD and clean-code implementation |
 | **`code-smells-expert`** | Code smell and technical debt diagnosis |
 | **`refactoring-code-expert`** | Behavior-preserving refactoring |
-| **`qa-tester`** | Tier 2/3 test suites, QA test matrix, asymmetric `FAIL` diagnostics, and Completion Proof (`Scope`, `Decisions`, exit-code proof) |
+| **`qa-tester`** | Multi-file and critical test suites, QA test matrix, detailed failure diagnostics, and completion proof |
 | **`compliance-verifier`** | NFR, `check_scope.py` (advisory default, `--strict`), static analysis, coverage and security checks |
 | **`code-critic`** | Independent code review and Tier 3 Pre-Build Plan Audit |
 | **`adversarial-challenger`** | Fuzzing, worst-case inputs, failure-path probes |
@@ -127,10 +127,10 @@ flowchart LR
     V --> S[Ship + memory update]
 ```
 
-The orchestrator classifies each task as Tier 1 (fast-track), Tier 2 (standard) or Tier 3 (mission-critical) and invokes only the specialists the task needs. Tier 1 skips discovery and redundant `qa-tester` runs (`code-implementer` scoped test proof + `compliance-verifier`; `qa-tester` is reserved for Tier 2/3).
+The orchestrator classifies each task as Tier 1 (fast-track), Tier 2 (standard) or Tier 3 (mission-critical) and invokes only the specialists the task needs. Trivial single-file fixes skip discovery and redundant QA steps—the implementer verifies its own scoped tests before a compliance check—while full QA runs on multi-file and critical changes.
 Each new message is a new change (`C-02`, `C-03`…) with its own triage, so product, design and architecture are reconsidered every time.
 Under **Evidence-vs-Ask** (with an 80/20 clarification cap), agents decide from code/spec evidence and record choices under `Decisions` instead of over-asking; Tier 3 also runs a read-only `critic` **Pre-Build Plan Audit** before user sign-off.
-Well-specified work stays light: scale alone never makes a task Tier 3, the orchestrator never adds unrequested features, and a multi-phase request runs discovery, review and E2E once for the whole request, with one commit per phase. Parallel workers own disjoint files (shared files change first in one committed step), pair 1 read-only/QA verifier per 2–4 authors (splitting into pods at `>= 4` tracks), and cite `#seq` or `docs/<feature-name>/handoff/<track>.md` instead of copy-pasting summaries. On Antigravity `/swarm`, verifiers send `[fix]` findings directly to `@<author>` (max 3 rounds; verifiers never edit code).
+Well-specified work stays light: scale alone never makes a task Tier 3, the orchestrator never adds unrequested features, and a multi-phase request runs discovery, review and E2E once for the whole request, with one commit per phase. Parallel workers own separate files after shared files land first, pair one read-only verifier with every 2–4 workers, and reference prior notes instead of repeating summaries. On Antigravity `/swarm`, verifiers send fix requests directly back to the author for up to 3 rounds without editing code themselves.
 Discovery specialists run in sequence on one shared `docs/<feature-name>/spec.md`, each editing only its own section.
 Verification checks **Diff-Truth** with `check_scope.py` (advisory by default; `--strict` fails on out-of-scope edits) and closes with a Completion Proof (`Scope`, `Decisions`, test exit codes); `context-capture` logs recurring mistakes in `context/memory/mistakes.md` (`log_mistake.py`, Rule of 2).
 The full state machine is documented in [AGENTS.md](../../../AGENTS.md) and the [root README](../../../README.md).

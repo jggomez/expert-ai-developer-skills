@@ -68,8 +68,8 @@ Example prompts:
 
 **Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `Agent(..., model=...)` using rolling family aliases — `inherit` / `opus` (Deep) for architecture, code, and deep reviews; `sonnet` (Balanced) for specs, checklists, release prep, and QA; `haiku` (Light) for memory sync and bounded housekeeping. Any subagent on a cheaper tier auto-escalates to `inherit` / `opus` on retry `>= 2`.
 
-- **Least-privilege tools & routing descriptions:** Every agent carries specific, routing-oriented `description:` frontmatter and role-scoped tools—`flutter-reviewer` (and `senior-dev:critic`) are read-only + `Bash` (`Read`/`Glob`/`Grep`/`Bash`; no `Write`/`Edit`/`AskUserQuestion`), `senior-dev:product-analyst` is doc-only (no `Bash`), and non-interactive workers (`flutter-implementer`, `flutter-release-engineer`, `senior-dev:qa-tester`) omit `AskUserQuestion`.
-- **Structured `Return Contract` & asymmetric `FAIL` diagnostics:** Workers return `<= 15` lines on `PASS` with literal keys (including `Obstacles / Quirks:`) and write `docs/<feature-name>/handoff/<track>.md`; reviewers return `<= 20` lines on clean pass (`<= 50` max) with literal keys. On `FAIL`/`BLOCKED`, workers and test/adversarial runners expand up to `<= 50` lines with the exact reproduction command, verbatim error/traceback, and persistent log path.
+- **Role-based permissions:** Reviewers (`flutter-reviewer` and `senior-dev:critic`) are read-only and cannot edit code, `senior-dev:product-analyst` writes specs without shell access, and implementation, release, and QA workers run without pausing for interactive prompts.
+- **Clear failure output:** Workers and reviewers return brief summaries when checks pass—without writing extra report files—and expand with full error details, reproduction commands, and log paths when something fails so fixes happen fast.
 
 The orchestrator also dispatches `senior-dev` specialists by their namespaced type, for example `senior-dev:product-analyst`, `senior-dev:qa-tester` and `senior-dev:critic`.
 The full list is in the *Claude Code Runtime Notes* of [`agents/flutter-feature-orchestrator.md`](agents/flutter-feature-orchestrator.md).
@@ -87,7 +87,7 @@ The full list is in the *Claude Code Runtime Notes* of [`agents/flutter-feature-
 | **`flutter-upgrade-migration`** | SDK upgrades, major dependency bumps and deprecation sweeps |
 | **`context-capture`** | Write cross-session memory and `mistakes.md` (`log_mistake.py`, Rule of 2) to `context/memory/` at the end of a milestone |
 | **`context-restore`** | Read `context/memory/MEMORY.md` and `mistakes.md` at session start |
-| **`loop-engineering`** | Tier routing (lean Tier 1 skipping redundant `qa-tester`), parallel isolation, pod-verifier ratio (1 per 2–4 authors), `#seq`/handoff citations, Agent Teams `[fix]` loops |
+| **`loop-engineering`** | Fast-track tier routing, parallel worker isolation, dedicated verifier pairing, and Agent Teams fix loops |
 
 Specialist skills (product, design, QA, critic, challenger, black-box) come from `senior-dev`.
 
@@ -109,8 +109,8 @@ Specialist skills (product, design, QA, critic, challenger, black-box) come from
 
 1. The orchestrator restores `context/memory/MEMORY.md` (and `mistakes.md`) and writes a short `docs/<feature-name>/PLAN.md` with a tier (1 fast-track, 2 standard, 3 mission-critical).
 2. Tier 2 and 3 run only the discovery specialists the plan justifies, then pause for your approval. Under Evidence-vs-Ask, agents decide from code/spec evidence and record choices under `Decisions` instead of over-asking; each new message is triaged again as a new change.
-3. Shared files (`pubspec.yaml`, router, DI, generated code) change first in one committed step; parallel `flutter-implementer` tracks own disjoint files without git writes or `build_runner`, pair 1 read-only/QA verifier per 2–4 authors (splitting into pods at `>= 4` tracks), and cite `#seq` or `docs/<feature-name>/handoff/<track>.md` instead of copy-pasting summaries. In Claude Code Agent Teams, verifiers send `[fix]` findings directly to `@<author>` (max 3 rounds; verifiers never edit code). Worktrees are a last resort.
-4. Tier 1 skips redundant `qa-tester` (`flutter-implementer` scoped test proof + `flutter-reviewer`; `qa-tester` is reserved for Tier 2/3). Tier 2/3 run `flutter-reviewer`, `qa-tester`, and, when needed, `flutter-release-engineer` and adversarial reviewers—checking Diff-Truth (`check_scope.py`) and emitting Completion Proof (`Scope`, `Decisions`). Only affected tests run; the full suite runs once per change.
+3. Shared files (`pubspec.yaml`, router, DI, generated code) change first in one committed step; parallel `flutter-implementer` tracks then edit separate files without git writes or `build_runner`. Large parallel runs pair one read-only verifier with every 2–4 workers, reference prior notes instead of repeating summaries, and route fix requests directly back to the author in Claude Code Agent Teams for up to 3 rounds. Worktrees are a last resort.
+4. Trivial single-file fixes skip redundant QA steps—`flutter-implementer` verifies its scoped tests before `flutter-reviewer` signs off—while multi-file and critical changes run `flutter-reviewer`, `qa-tester`, and, when needed, `flutter-release-engineer` and adversarial reviewers. Verification checks Diff-Truth (`check_scope.py`) and emits a completion proof; only affected tests run, and the full suite runs once per change.
 5. The milestone is saved to `context/memory/`, logging recurring mistakes in `mistakes.md` via `log_mistake.py` (Rule of 2).
 
 The full lifecycle is described in the root [README](../../../README.md) and [AGENTS.md](../../../AGENTS.md).
