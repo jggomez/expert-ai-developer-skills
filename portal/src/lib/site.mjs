@@ -31,7 +31,7 @@ export const UI = {
     guides: 'Guías',
     switchTo: 'English',
     heroTitle: 'Un equipo de agentes que planea antes de programar y demuestra lo que hizo.',
-    heroLead: 'Plugins, subagentes y skills para Claude Code y Google Antigravity. Un orquestador clasifica cada tarea por riesgo, delega en especialistas y solo da algo por terminado cuando las pruebas pasan.',
+    heroLead: 'Plugins, subagentes y skills para Claude Code y Google Antigravity. Un orquestador clasifica cada tarea por riesgo, delega en especialistas con permisos mínimos y solo da algo por terminado cuando las pruebas pasan.',
     flowTitle: 'Cómo trabaja una tarea',
     flowLead: 'Elige una fase para ver qué agentes, skills, hooks y workflows participan en ella.',
     insideTitle: 'Qué trae el kit',
@@ -62,6 +62,7 @@ export const UI = {
     modelClaude: 'Claude Code',
     modelAntigravity: 'Antigravity',
     agentColor: 'Color',
+    tools: 'Herramientas permitidas',
     schedule: 'Horario',
     command: 'Comando',
     hosts: 'Funciona en',
@@ -86,7 +87,7 @@ export const UI = {
     guides: 'Guides',
     switchTo: 'Español',
     heroTitle: 'A team of agents that plans before it codes and proves what it did.',
-    heroLead: 'Plugins, subagents and skills for Claude Code and Google Antigravity. An orchestrator sizes each task by risk, delegates to specialists and only calls something done when the tests pass.',
+    heroLead: 'Plugins, subagents and skills for Claude Code and Google Antigravity. An orchestrator sizes each task by risk, delegates to least-privilege specialists and only calls something done when the tests pass.',
     flowTitle: 'How a task moves',
     flowLead: 'Pick a phase to see which agents, skills, hooks and workflows take part in it.',
     insideTitle: 'What the kit includes',
@@ -117,6 +118,7 @@ export const UI = {
     modelClaude: 'Claude Code',
     modelAntigravity: 'Antigravity',
     agentColor: 'Color',
+    tools: 'Allowed tools',
     schedule: 'Schedule',
     command: 'Command',
     hosts: 'Works in',
@@ -155,7 +157,7 @@ export const KIND_LABELS = {
 export const KIND_BLURBS = {
   es: {
     plugin: 'Paquetes que se instalan de una vez: agentes, skills, hooks y servidores MCP.',
-    agent: 'Especialistas a los que el orquestador delega cada parte del trabajo.',
+    agent: 'Especialistas con permisos mínimos a los que el orquestador delega cada parte del trabajo, con contratos de respuesta estructurados.',
     skill: 'Instrucciones expertas en el formato abierto Agent Skills.',
     hook: 'Controles que corren solos y no dependen de que el modelo se acuerde.',
     rule: 'Reglas cortas y estrictas que todo agente sigue.',
@@ -165,7 +167,7 @@ export const KIND_BLURBS = {
   },
   en: {
     plugin: 'Bundles you install in one step: agents, skills, hooks and MCP servers.',
-    agent: 'Specialists the orchestrator delegates each part of the work to.',
+    agent: 'Least-privilege specialists the orchestrator delegates each part of the work to, with structured Return Contracts.',
     skill: 'Expert instructions in the open Agent Skills format.',
     hook: 'Checks that run on their own instead of relying on the model to remember.',
     rule: 'Short, strict rules every agent follows.',
@@ -215,6 +217,26 @@ export function formatAgentModels(agent) {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** Formats an agent tool list for display, grouping repeated MCP server tools. */
+export function formatAgentTools(tools) {
+  if (!Array.isArray(tools) || tools.length === 0) return [];
+  const native = [];
+  const mcpCounts = new Map();
+  for (const tool of tools) {
+    if (tool.startsWith('mcp__')) {
+      const parts = tool.split('__');
+      const server = (parts[1] ?? 'mcp').replace(/^plugin_[^_]+_/, '');
+      mcpCounts.set(server, (mcpCounts.get(server) ?? 0) + 1);
+    } else {
+      native.push(tool);
+    }
+  }
+  for (const [server, count] of mcpCounts.entries()) {
+    native.push(`${server} MCP (${count})`);
+  }
+  return native;
 }
 
 /** Dynamic model routing tiers shared by orchestrators across both hosts. */
@@ -279,8 +301,8 @@ export const PIPELINE = [
     key: 'triage',
     name: { es: 'Clasificar', en: 'Triage' },
     text: {
-      es: 'Lee la memoria del proyecto, escribe el PLAN.md y decide el nivel: rápido, estándar o crítico. Según el nivel llama a más o menos especialistas.',
-      en: 'Reads the project memory, writes PLAN.md and picks the tier: fast-track, standard or mission-critical. The tier decides how many specialists are called.',
+      es: 'Lee la memoria del proyecto, escribe PLAN.md y elige el nivel: Tier 1 rápido (omite QA redundante), Tier 2 estándar o Tier 3 crítico.',
+      en: 'Reads project memory, writes PLAN.md and picks the tier: lean Tier 1 fast-track (skips redundant QA), standard Tier 2 or mission-critical Tier 3.',
     },
     ids: ['agent/senior-dev-orchestrator', 'agent/flutter-feature-orchestrator', 'agent/python-backend-orchestrator', 'skill/loop-engineering', 'skill/context-restore', 'hook/session-start-context', 'workflow/plan-workflow'],
   },
@@ -288,8 +310,8 @@ export const PIPELINE = [
     key: 'discovery',
     name: { es: 'Descubrir', en: 'Discover' },
     text: {
-      es: 'Solo si hace falta: producto aclara el alcance, diseño define pantallas y arquitectura registra decisiones. Luego te pide aprobación antes de programar.',
-      en: 'Only when needed: product clarifies scope, design defines screens and architecture records decisions. Then it asks for your approval before any code.',
+      es: 'Solo si hace falta: producto (solo documentos, sin shell) aclara el alcance, diseño define pantallas y arquitectura registra decisiones antes de pedir aprobación.',
+      en: 'Only when needed: doc-only product (no shell tool) clarifies scope, design defines screens and architecture records decisions before asking for approval.',
     },
     ids: ['agent/product-analyst', 'agent/ui-ux-designer', 'agent/architect-engineer', 'agent/flutter-architect', 'workflow/spec-workflow', 'workflow/grill-me-alignment-workflow', 'skill/design-spec-expert'],
   },
@@ -297,8 +319,8 @@ export const PIPELINE = [
     key: 'build',
     name: { es: 'Construir', en: 'Build' },
     text: {
-      es: 'Uno o varios implementadores trabajan en paralelo, cada uno en sus propios archivos, siempre con una prueba que falla primero.',
-      en: 'One or more implementers work in parallel, each in its own files, always starting from a failing test.',
+      es: 'Implementadores en paralelo trabajan en archivos aislados con TDD, registran Obstacles / Quirks en handoff/<track>.md y escalan con 1 verificador por cada 2–4 autores, citando #seq o handoffs sin copiar y pegar.',
+      en: 'Parallel implementers work in isolated files via TDD, record Obstacles / Quirks in handoff/<track>.md and scale with 1 verifier per 2–4 authors—citing #seq or handoff files instead of copy-pasting.',
     },
     ids: ['agent/code-implementer', 'agent/flutter-implementer', 'skill/test-driven-development', 'hook/orchestrator-role-gate', 'hook/pre-tool-gate', 'hook/flutter-pre-tool-gate', 'workflow/build-workflow'],
   },
@@ -306,8 +328,8 @@ export const PIPELINE = [
     key: 'verify',
     name: { es: 'Verificar', en: 'Verify' },
     text: {
-      es: 'QA corre las pruebas con exit code 0 y cumplimiento verifica Diff-Truth y alcance. En cambios de riesgo se suman crítico, retador y pruebas en navegador con capturas reales.',
-      en: 'QA runs the tests for exit code 0 and compliance runs Diff-Truth and scope checks. Risky changes add the critic, the challenger and browser tests with real screenshots.',
+      es: 'Revisores de solo lectura y QA (Tier 2/3) devuelven contratos cortos en PASS y diagnóstico completo en FAIL (comando, traceback exacto y ruta de log), con ciclos directos verificador → @autor [fix] en tableros nativos (/swarm, Agent Teams).',
+      en: 'Read-only reviewers and Tier 2/3 QA return compact contracts on PASS and full FAIL diagnostics (repro command, verbatim traceback and log path), running direct verifier → @author [fix] loops on native boards (/swarm, Agent Teams).',
     },
     ids: ['agent/qa-tester', 'agent/compliance-verifier', 'agent/critic', 'agent/challenger', 'agent/e2e-blackbox-tester', 'agent/flutter-reviewer', 'hook/e2e-evidence-gate', 'hook/universal-quality-gate', 'workflow/review-workflow'],
   },

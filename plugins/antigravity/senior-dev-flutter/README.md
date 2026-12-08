@@ -65,6 +65,9 @@ Official docs: [agent skills](https://docs.flutter.dev/ai/agent-skills) · [MCP 
 
 **Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `invoke_subagent(..., Model="inherit"|"pro"|"flash"|"flash_lite")` — `inherit` tracks your active flagship model for architecture, code, and reviews; `flash` handles bounded low-risk slices and checklist/QA work; `flash_lite` handles memory and docs bookkeeping. Any subagent on a lighter tier auto-escalates to `inherit` on retry `>= 2`.
 
+- **Least-privilege tools & routing descriptions:** Every agent carries specific, routing-oriented `description:` frontmatter and role-scoped tools—`flutter-reviewer` and `critic` are read-only + `run_command` (no `write_to_file`/`replace_file_content` or `ask_question`), `product-analyst` is doc-only (no `run_command`), and non-interactive workers (`flutter-implementer`, `flutter-release-engineer`, `qa-tester`) omit `ask_question`.
+- **Structured `Return Contract` & asymmetric `FAIL` diagnostics:** Workers return `<= 15` lines on `PASS` with literal keys (including `Obstacles / Quirks:`) and write `docs/<feature-name>/handoff/<track>.md`; reviewers return `<= 20` lines on clean pass (`<= 50` max) with literal keys. On `FAIL`/`BLOCKED`, workers and test/adversarial runners expand up to `<= 50` lines with the exact reproduction command, verbatim error/traceback, and persistent log path.
+
 The six specialists are synced copies of the `senior-dev` agents (`scripts/sync_agents.py`). Edit them in [`../senior-dev/agents/`](../senior-dev/agents/), not here.
 
 ## Bundled Skills
@@ -80,7 +83,7 @@ The six specialists are synced copies of the `senior-dev` agents (`scripts/sync_
 | **`flutter-upgrade-migration`** | SDK upgrades, major dependency bumps and deprecation sweeps |
 | **`context-capture`** | Write cross-session memory and `mistakes.md` (`log_mistake.py`, Rule of 2) to `context/memory/` at the end of a milestone |
 | **`context-restore`** | Read `context/memory/MEMORY.md` and `mistakes.md` at session start |
-| **`loop-engineering`** | Tier routing, parallel isolation (disjoint files or git worktree) and bounded fix loops |
+| **`loop-engineering`** | Tier routing (lean Tier 1 skipping redundant `qa-tester`), parallel isolation, pod-verifier ratio (1 per 2–4 authors), `#seq`/handoff citations, native `/swarm` `[fix]` loops |
 | **`product-analyst`** | Used by the bundled `product-analyst` agent |
 | **`ui-ux-designer`** | Used by the bundled `ui-ux-designer` agent |
 | **`qa-tester`** | Used by the bundled `qa-tester` agent |
@@ -117,8 +120,8 @@ Registered in the `senior-dev-flutter-gates` group of `hooks.json`.
 
 1. The orchestrator restores `context/memory/MEMORY.md` (and `mistakes.md`) and writes a short `docs/<feature-name>/PLAN.md` with a tier (1 fast-track, 2 standard, 3 mission-critical).
 2. Tier 2 and 3 run only the discovery specialists the plan justifies, then pause for your approval. Under Evidence-vs-Ask, agents decide from code/spec evidence and record choices under `Decisions` instead of over-asking; each new message is triaged again as a new change.
-3. Shared files (`pubspec.yaml`, router, DI, generated code) change first in one committed step; then up to 3 `flutter-implementer` tracks run in parallel on disjoint files, without git writes or `build_runner`. Worktrees are a last resort.
-4. `flutter-reviewer`, `qa-tester` and, when needed, `flutter-release-engineer` and adversarial reviewers verify the work—checking Diff-Truth (`check_scope.py`) and emitting Completion Proof (`Scope`, `Decisions`). Only affected tests run; the full suite runs once per change.
+3. Shared files (`pubspec.yaml`, router, DI, generated code) change first in one committed step; parallel `flutter-implementer` tracks own disjoint files without git writes or `build_runner`, pair 1 read-only/QA verifier per 2–4 authors (splitting into pods at `>= 4` tracks), and cite `#seq` or `docs/<feature-name>/handoff/<track>.md` instead of copy-pasting summaries. On Antigravity `/swarm`, verifiers send `[fix]` findings directly to `@<author>` (max 3 rounds; verifiers never edit code). Worktrees are a last resort.
+4. Tier 1 skips redundant `qa-tester` (`flutter-implementer` scoped test proof + `flutter-reviewer`; `qa-tester` is reserved for Tier 2/3). Tier 2/3 run `flutter-reviewer`, `qa-tester`, and, when needed, `flutter-release-engineer` and adversarial reviewers—checking Diff-Truth (`check_scope.py`) and emitting Completion Proof (`Scope`, `Decisions`). Only affected tests run; the full suite runs once per change.
 5. The milestone is saved to `context/memory/`, logging recurring mistakes in `mistakes.md` via `log_mistake.py` (Rule of 2).
 
 The full lifecycle is described in the root [README](../../../README.md) and [AGENTS.md](../../../AGENTS.md).

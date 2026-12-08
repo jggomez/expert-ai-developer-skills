@@ -34,7 +34,7 @@ test('search and kind filter narrow the catalog', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('/es/');
   const rows = page.locator('#list .row:visible');
-  await expect(rows).toHaveCount(123);
+  await expect(rows).toHaveCount(124);
   await page.getByRole('button', { name: /^hooks/ }).click();
   await expect(rows).toHaveCount(22);
   await page.getByRole('button', { name: /^Todo/ }).click();
@@ -49,7 +49,7 @@ test('search and kind filter narrow the catalog', async ({ page }) => {
   await page.locator('#q').fill('zzzz-no-match');
   await expect(page.locator('#empty')).toBeVisible();
   await page.getByRole('button', { name: 'Quitar filtros' }).click();
-  await expect(rows).toHaveCount(123);
+  await expect(rows).toHaveCount(124);
   expect(errors).toEqual([]);
 });
 
@@ -121,7 +121,7 @@ test('tools showcase: Spanish screenshots, screen switcher, full-size view and r
   await expect(meter.locator('dialog')).toBeVisible();
   await meter.getByRole('button', { name: 'Cerrar' }).click();
   await expect(meter.locator('dialog')).toBeHidden();
-  await expect(meter.getByRole('link', { name: /Descargar para Mac/ })).toHaveAttribute('href', /agent-meter-v0\.1\.0\/agent-meter-0\.1\.0-mac-arm64\.dmg$/);
+  await expect(meter.getByRole('link', { name: /Descargar para Mac/ })).toHaveAttribute('href', /agent-meter-v0\.2\.0\/agent-meter-0\.2\.0-mac-arm64\.dmg$/);
   await expect(meter.getByRole('link', { name: /Descargar para Windows/ })).toHaveAttribute('href', /windows-x64\.exe$/);
   await expect(page.locator('#tool-pr-reviewer img:visible')).toHaveAttribute('src', '/media/pr-reviewer/summary-change-map.png');
   expect(errors).toEqual([]);

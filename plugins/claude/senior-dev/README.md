@@ -67,19 +67,22 @@ Ask the senior-dev:compliance-verifier agent for a release-readiness verdict on 
 
 **Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `Agent(..., model=...)` using rolling family aliases — `inherit` / `opus` (Deep) for architecture, code, and deep reviews; `sonnet` (Balanced) for specs, checklists, and QA; `haiku` (Light) for memory sync and bounded housekeeping. Any subagent on a cheaper tier auto-escalates to `inherit` / `opus` on retry `>= 2`.
 
+- **Least-privilege tools & routing descriptions:** Every agent carries specific, routing-oriented `description:` frontmatter and role-scoped tools—`critic` and `compliance-verifier` are read-only + `Bash` (`Read`/`Glob`/`Grep`/`Bash`; no `Write`/`Edit`/`AskUserQuestion`), `product-analyst` is doc-only (no `Bash`), and non-interactive workers (`code-implementer`, `qa-tester`) omit `AskUserQuestion`.
+- **Structured `Return Contract` & asymmetric `FAIL` diagnostics:** Workers return `<= 15` lines on `PASS` with literal keys (`Status:`, `Files:`, `Verification:`, `Obstacles / Quirks:`, `Next:`) and persist track handoffs in `docs/<feature-name>/handoff/<track>.md`. Reviewers return `<= 20` lines on clean pass (`<= 50` max) using literal keys (`Verdict:`, `Findings:`, `Required Fixes:`, `Obstacles / Quirks:`, `Checklist:`) instead of report files. On `FAIL`/`BLOCKED`, workers and test/adversarial runners expand up to `<= 50` lines with the exact reproduction command, verbatim traceback/error, and persistent log path.
+
 ## Bundled Skills
 
 | Skill | Purpose |
 | :--- | :--- |
 | **`senior-dev-orchestrator`** | SDLC orchestration: tier routing, gated dispatch, parallel TDD, memory |
-| **`loop-engineering`** | Tier state machine, worker isolation (disjoint files or git worktree), review loops |
+| **`loop-engineering`** | Tier state machine (lean Tier 1 skipping redundant `qa-tester`), worker isolation, pod-verifier ratio (1 per 2–4 authors), `#seq`/handoff citations, Agent Teams `[fix]` loops |
 | **`product-analyst`** | User stories and acceptance criteria for ambiguous requests |
 | **`ui-ux-designer`** | `DESIGN.md` contracts, design tokens, responsive and accessible components |
 | **`senior-architect-engineering`** | MADR decision records and architecture sections |
 | **`code-implementer`** | TDD and clean-code implementation |
 | **`code-smells-expert`** | Code smell and technical debt diagnosis |
 | **`refactoring-code-expert`** | Behavior-preserving refactoring |
-| **`qa-tester`** | Test suites, QA test matrix, and Completion Proof (`Scope`, `Decisions`, exit-code proof) |
+| **`qa-tester`** | Tier 2/3 test suites, QA test matrix, asymmetric `FAIL` diagnostics, and Completion Proof (`Scope`, `Decisions`, exit-code proof) |
 | **`compliance-verifier`** | NFR, `check_scope.py` (advisory default, `--strict`), static analysis, coverage and security checks |
 | **`code-critic`** | Independent code review and Tier 3 Pre-Build Plan Audit |
 | **`adversarial-challenger`** | Fuzzing, worst-case inputs, failure-path probes |
@@ -122,10 +125,10 @@ flowchart LR
     V --> S[Ship + memory update]
 ```
 
-The orchestrator classifies each task as Tier 1 (fast-track), Tier 2 (standard) or Tier 3 (mission-critical) and invokes only the specialists the task needs.
+The orchestrator classifies each task as Tier 1 (fast-track), Tier 2 (standard) or Tier 3 (mission-critical) and invokes only the specialists the task needs. Tier 1 skips discovery and redundant `qa-tester` runs (`code-implementer` scoped test proof + `compliance-verifier`; `qa-tester` is reserved for Tier 2/3).
 Each new message is a new change (`C-02`, `C-03`…) with its own triage, so product, design and architecture are reconsidered every time.
 Under **Evidence-vs-Ask** (with an 80/20 clarification cap), agents decide from code/spec evidence and record choices under `Decisions` instead of over-asking; Tier 3 also runs a read-only `critic` **Pre-Build Plan Audit** before user sign-off.
-Parallel workers run in one message, at most 3 at a time, on disjoint files; shared files change first in one committed step. Worktree isolation (`isolation: "worktree"`) is a last resort and needs `"worktree": {"baseRef": "head"}` in `.claude/settings.json`, because Claude Code otherwise branches worktrees from the default branch.
+Parallel workers run in one message on disjoint files (shared files change first in one committed step), pairing 1 read-only/QA verifier per 2–4 authors (splitting into pods at `>= 4` tracks) and citing `#seq` or `docs/<feature-name>/handoff/<track>.md` instead of copy-pasting summaries. In Claude Code Agent Teams, verifiers send `[fix]` findings directly to `@<author>` (max 3 rounds; verifiers never edit code). Worktree isolation (`isolation: "worktree"`) is a last resort and needs `"worktree": {"baseRef": "head"}` in `.claude/settings.json`, because Claude Code otherwise branches worktrees from the default branch.
 Verification checks **Diff-Truth** with `check_scope.py` (advisory by default; `--strict` fails on out-of-scope edits) and closes with a Completion Proof (`Scope`, `Decisions`, test exit codes); `context-capture` logs recurring mistakes in `context/memory/mistakes.md` (`log_mistake.py`, Rule of 2).
 Well-specified work stays light: scale alone never makes a task Tier 3, the orchestrator never adds unrequested features, and a multi-phase request runs discovery, review and E2E once for the whole request, with one commit per phase.
 The full state machine is documented in [AGENTS.md](../../../AGENTS.md) and the [root README](../../../README.md).

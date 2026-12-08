@@ -42,9 +42,11 @@ Senior AI Dev Kit ships the same engineering workflow for two hosts, **Claude Co
 
 ## Features
 
-- **Risk-based workflow & Tier 3 Plan Audit.** Tasks are triaged into three tiers: small fixes skip discovery and review committees; risky changes get full discovery, a read-only `critic` plan audit before user sign-off, and adversarial review. Every new request is triaged again on its own.
+- **Risk-based workflow & Tier 3 Plan Audit.** Tasks are triaged into three tiers: Tier 1 small fixes skip discovery and redundant `qa-tester` runs (relying on the implementer's scoped test proof + `compliance-verifier`/`flutter-reviewer`, reserving `qa-tester` for Tier 2/3); risky changes get full discovery, a read-only `critic` plan audit before user sign-off, and adversarial review. Every new request is triaged again on its own.
 - **Incremental testing.** The QA matrix grows with each change, only affected tests run, and the full suite runs at most once per change.
-- **Specialist subagents.** Orchestrators delegate to product analyst, UI/UX designer, architect, implementer, QA tester, critic, challenger, E2E black-box tester and compliance verifier.
+- **Specialist subagents with least-privilege tools.** Orchestrators delegate to 19 agents with routing-oriented `description:` frontmatter and role-scoped tools: read-only + shell reviewers (`critic`, `compliance-verifier`, `flutter-reviewer` have no write tools), doc-only `product-analyst` (no shell tool), and non-interactive workers without interactive prompt tools.
+- **Structured `Return Contract` & asymmetric `FAIL` diagnostics.** Workers and reviewers return literal structured keys—including `Obstacles / Quirks` (persisted in `docs/<feature-name>/handoff/<track>.md`)—staying compact (`<= 15`/`<= 20` lines) on `PASS` and expanding up to `<= 50` lines on `FAIL` with the exact reproduction command, verbatim traceback/error, and persistent log path.
+- **Pod-verifier ratio & native board fix loops.** Parallel builds pair 1 read-only/QA verifier per 2–4 authors (splitting into pods at `>= 4` tracks), cite `#seq` or `docs/<feature-name>/handoff/<track>.md` instead of copy-pasting summaries, and run direct verifier -> `@<author> [fix]` loops (max 3 rounds; verifiers never edit code) on host-native live boards (Antigravity `/swarm`, Claude Code Agent Teams).
 - **Dynamic model routing & visual agent colors.** Orchestrators pick rolling model tiers per task slice (`Quality > Savings`, auto-escalating on retries) with no hardcoded model IDs, and Claude Code subagents ship with role-based terminal badge colors.
 - **Self-fixing hooks & guardrails.** Hooks block code edits without a `PLAN.md`, block commits to protected branches, and run the test suite before a turn can end—with denials that explain *what failed*, *why*, and the exact `Fix:`.
 - **Diff-Truth & scope checks.** `check_scope.py` compares the real git diff against `PLAN.md` and handoffs; Completion Proof records `Scope`, `Decisions`, and explicit lifecycle states (`verified-local`, `committed`, `pr-draft`, `merged`, `deployed`).
@@ -82,7 +84,7 @@ cd expert-ai-developer-skills
 agy plugin install ./plugins/antigravity/senior-dev
 ```
 
-See [plugins/README.md](plugins/README.md) to install the full suite.
+See [plugins/README.md](plugins/README.md) to install the full suite. To run parallel work with `/swarm`, start `/swarm` from a normal Antigravity session with your plugins installed—plugin hooks, rules, skills, and `context/memory/` stay active automatically without conflicting orchestrators.
 
 ### Standalone skills
 
@@ -122,6 +124,8 @@ npx skills add jggomez/expert-ai-developer-skills --skill python-expert
 | Adversarial | `red` | `inherit` / `inherit` | `challenger` |
 | Compliance | `red` | `inherit` / `sonnet` | `compliance-verifier` |
 | Memory | `pink` | `flash_lite` / `haiku` | `context-keeper` |
+
+All 19 agents declare specific, routing-oriented `description:` frontmatter and least-privilege tool profiles (`critic`, `compliance-verifier` and `flutter-reviewer` are read-only + shell with no write tools; `product-analyst` is doc-only with no shell tool; non-interactive workers omit prompt tools).
 
 ## Skills
 
@@ -175,7 +179,7 @@ flowchart LR
     E -->|approved| F[Ship<br/>commit + memory update]
 ```
 
-Every task starts with a `PLAN.md`. Discovery writes a single `docs/<feature-name>/spec.md`; implementers work on disjoint files or, when they must share files, separate git worktrees (in Claude Code set `"worktree": {"baseRef": "head"}`, see [docs/claude-code-installation.md](docs/claude-code-installation.md#parallel-workers-in-their-own-worktree)); reviewers return verdicts instead of writing report files. Full description: [docs/architecture.md](docs/architecture.md). Operating rules for agents: [AGENTS.md](AGENTS.md).
+Every task starts with a `PLAN.md`. Tier 1 skips discovery and redundant `qa-tester` runs (implementer scoped test proof + `compliance-verifier`/`flutter-reviewer`; `qa-tester` is reserved for Tier 2/3). Discovery writes a single `docs/<feature-name>/spec.md`; implementers work on disjoint files or, when they must share files, separate git worktrees (in Claude Code set `"worktree": {"baseRef": "head"}`, see [docs/claude-code-installation.md](docs/claude-code-installation.md#parallel-workers-in-their-own-worktree)) and record handoffs (including `Obstacles / Quirks`) in `docs/<feature-name>/handoff/<track>.md`. Parallel builds pair 1 read-only/QA verifier per 2–4 authors (pods at `>= 4` tracks), cite `#seq` or handoff paths instead of copy-pasting summaries, and on native boards (`/swarm`, Agent Teams) route `[fix]` loops directly from verifier to `@<author>` (max 3 rounds; verifiers never edit code). Reviewers return structured verdicts (`<= 20` lines on clean pass; up to `<= 50` lines with repro command, verbatim error/traceback, and log path on `FAIL`) instead of writing report files. Full description: [docs/architecture.md](docs/architecture.md). Operating rules for agents: [AGENTS.md](AGENTS.md).
 
 ### Dynamic model routing
 

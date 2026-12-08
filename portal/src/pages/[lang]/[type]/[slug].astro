@@ -5,7 +5,7 @@ import Glyph from '../../../components/Glyph.astro';
 import ModelRouting from '../../../components/ModelRouting.astro';
 import ScreenViewer from '../../../components/ScreenViewer.astro';
 import ToolInstall from '../../../components/ToolInstall.astro';
-import { HOST_LABELS, LANGS, MODEL_ROUTING_PLUGINS, TOOLS, UI, agentColorLabel, catalogItems, formatAgentModels, getItem, itemText, itemUrl, kindLabel } from '../../../lib/site.mjs';
+import { HOST_LABELS, LANGS, MODEL_ROUTING_PLUGINS, TOOLS, UI, agentColorLabel, catalogItems, formatAgentModels, formatAgentTools, getItem, itemText, itemUrl, kindLabel } from '../../../lib/site.mjs';
 
 export function getStaticPaths() {
   return LANGS.flatMap((lang) =>
@@ -170,6 +170,34 @@ const showModelRouting = item.type === 'plugin' && MODEL_ROUTING_PLUGINS.include
           )}
         </dl>
 
+        {item.type === 'agent' && item.tools && (
+          <div class="side__block">
+            <h2>{t.tools}</h2>
+            <div class="side__tools">
+              {item.tools.claude && (
+                <div>
+                  <p class="side__label">{HOST_LABELS.claude}</p>
+                  <ul class="tool-chips">
+                    {formatAgentTools(item.tools.claude).map((tool) => (
+                      <li><code>{tool}</code></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {item.tools.antigravity && (
+                <div>
+                  <p class="side__label">{HOST_LABELS.antigravity}</p>
+                  <ul class="tool-chips">
+                    {formatAgentTools(item.tools.antigravity).map((tool) => (
+                      <li><code>{tool}</code></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {parents.length > 0 && (
           <div class="side__block">
             <h2>{t.includedIn}</h2>
@@ -233,6 +261,13 @@ const showModelRouting = item.type === 'plugin' && MODEL_ROUTING_PLUGINS.include
   .side__facts dd { margin: 0; color: var(--ink-strong); font-weight: 500; text-align: right; }
   .side__facts code { font-size: 0.8125rem; }
   .agent-color--fact { min-height: 28px; padding: 0 11px; }
+  .side__tools { display: grid; gap: 12px; }
+  .tool-chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tool-chips code {
+    display: inline-block; padding: 2px 8px; border-radius: var(--r-sm);
+    background: var(--surface); border: 1px solid var(--line); font-size: 0.75rem; color: var(--ink-strong);
+    overflow-wrap: anywhere;
+  }
   .pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .pills a {
     display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 999px;

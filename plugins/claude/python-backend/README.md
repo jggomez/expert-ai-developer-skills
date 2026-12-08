@@ -56,6 +56,9 @@ The gates apply in any session once the plugin is installed. Try "commit this di
 
 **Dynamic model routing (`Quality > Savings`):** The orchestrator can override a subagent's default model at dispatch time via `Agent(..., model=...)` using rolling family aliases — `inherit` / `opus` (Deep) for architecture, code, and deep reviews; `sonnet` (Balanced) for specs, checklists, and QA; `haiku` (Light) for memory sync and bounded housekeeping. Any subagent on a cheaper tier auto-escalates to `inherit` / `opus` on retry `>= 2`.
 
+- **Least-privilege tools & routing descriptions:** Both the orchestrator and the dispatched `senior-dev` specialists declare specific, routing-oriented `description:` frontmatter and role-scoped tools—`critic` and `compliance-verifier` are read-only + `Bash` (`Read`/`Glob`/`Grep`/`Bash`; no `Write`/`Edit`/`AskUserQuestion`), `product-analyst` is doc-only (no `Bash`), and non-interactive workers (`code-implementer`, `qa-tester`) omit `AskUserQuestion`.
+- **Structured `Return Contract` & asymmetric `FAIL` diagnostics:** Workers return `<= 15` lines on `PASS` with literal keys (including `Obstacles / Quirks:`) and write `docs/<feature-name>/handoff/<track>.md`; reviewers return `<= 20` lines on clean pass (`<= 50` max) with literal keys. On `FAIL`/`BLOCKED`, workers and test/adversarial runners expand up to `<= 50` lines with the exact reproduction command, verbatim error/traceback, and persistent log path.
+
 The orchestrator dispatches `senior-dev` specialists by their namespaced type: `senior-dev:product-analyst`, `senior-dev:ui-ux-designer`, `senior-dev:architect-engineer`, `senior-dev:code-implementer`, `senior-dev:qa-tester`, `senior-dev:compliance-verifier`, `senior-dev:critic`, `senior-dev:challenger` and `senior-dev:e2e-blackbox-tester`.
 
 ## Bundled Skills
@@ -72,7 +75,7 @@ The orchestrator dispatches `senior-dev` specialists by their namespaced type: `
 | **`pull-request-expert`** | Short Draft PRs (`20–30` files + Split Plan) via `open_draft_pr.py`, safe `/pr-fix` comment triage via `fetch_pr_comments.py`, and Conventional Commits validation (`validate_pr_content.py`) |
 | **`context-capture`** | Write cross-session memory and `mistakes.md` (`log_mistake.py`, Rule of 2) to `context/memory/` at the end of a milestone |
 | **`context-restore`** | Read `context/memory/MEMORY.md` and `mistakes.md` at session start |
-| **`loop-engineering`** | Tier routing, parallel isolation (disjoint files or git worktree) and bounded fix loops |
+| **`loop-engineering`** | Tier routing (lean Tier 1 skipping redundant `qa-tester`), parallel isolation, pod-verifier ratio (1 per 2–4 authors), `#seq`/handoff citations, Agent Teams `[fix]` loops |
 
 Architecture, refactoring, code-smell and specialist skills come from `senior-dev`.
 
@@ -97,8 +100,8 @@ Architecture, refactoring, code-smell and specialist skills come from `senior-de
 
 1. The orchestrator restores `context/memory/MEMORY.md` (and `mistakes.md`) and writes a short `PLAN.md` with a tier and an API / migration triage table.
 2. Tier 2 and 3 run only the discovery specialists the plan justifies, then pause for your approval. Under Evidence-vs-Ask, agents decide from code/spec evidence and record choices under `Decisions` instead of over-asking; each new message is triaged again as a new change.
-3. Migrations and shared settings change first in one committed step; then up to 3 vertical slices (router, service, repository, tests) run in parallel on disjoint files. Worktrees are a last resort.
-4. QA, compliance and, for high-risk changes, adversarial reviewers verify the work—checking Diff-Truth (`check_scope.py`) and emitting Completion Proof (`Scope`, `Decisions`). Only affected tests run; the full suite runs once per change.
+3. Migrations and shared settings change first in one committed step; parallel vertical slices (router, service, repository, tests) own disjoint files, pair 1 read-only/QA verifier per 2–4 authors (splitting into pods at `>= 4` tracks), and cite `#seq` or `docs/<feature-name>/handoff/<track>.md` instead of copy-pasting summaries. In Claude Code Agent Teams, verifiers send `[fix]` findings directly to `@<author>` (max 3 rounds; verifiers never edit code). Worktrees are a last resort.
+4. Tier 1 skips redundant `qa-tester` (`code-implementer` scoped test proof + `compliance-verifier`; `qa-tester` is reserved for Tier 2/3). Tier 2/3 run QA, compliance, and, for high-risk changes, adversarial reviewers—checking Diff-Truth (`check_scope.py`) and emitting Completion Proof (`Scope`, `Decisions`). Only affected tests run; the full suite runs once per change.
 5. The milestone is saved to `context/memory/`, logging recurring mistakes in `mistakes.md` via `log_mistake.py` (Rule of 2).
 
 The full lifecycle is described in the root [README](../../../README.md) and [AGENTS.md](../../../AGENTS.md).

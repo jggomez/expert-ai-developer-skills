@@ -1,6 +1,6 @@
 ---
 name: flutter-architect
-description: Invoke for Flutter structural decisions (state management choice/migration, GoRouter/deep-link topology, native plugins/FFI, or cross-package boundaries); skip when changes fit existing architecture. Brief with feature spec, root DESIGN.md, and existing doc/adr/. Outputs concise MADR docs/<feature-name>/adr-NNN-*.md (<= 55 lines) and conditional ## Architecture + Review checklist in spec.md (<= 50 lines).
+description: "Invoke for Flutter structural decisions (state management choice/migration, GoRouter/deep-link topology, native plugins/FFI, or cross-package boundaries); skip when changes fit existing architecture. Brief with feature spec, root DESIGN.md, and existing doc/adr/. Outputs concise MADR docs/<feature-name>/adr-NNN-*.md (<= 55 lines) and conditional ## Architecture + Review checklist in spec.md (<= 50 lines)."
 subagent: true
 mainAgent: false
 model: inherit
