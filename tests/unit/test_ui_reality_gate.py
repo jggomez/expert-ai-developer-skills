@@ -104,6 +104,22 @@ def test_evidence_older_than_the_ui_change_is_blocked(repo):
     assert "before the last change" in result.stdout + result.stderr
 
 
+@pytest.mark.parametrize("hook", HOOKS)
+def test_evidence_taken_earlier_in_the_same_second_as_the_ui_change_is_blocked(repo, hook):
+    # Arrange: screenshots at .2 s, then the UI edit at .7 s of the same second
+    evidence = _evidence(repo)
+    second = int(time.time()) - 60
+    for item in evidence.iterdir():
+        os.utime(item, (second + 0.2, second + 0.2))
+    ui_file = _write(repo, "src/Items.tsx", "export const Items = () => null;\n")
+    os.utime(ui_file, (second + 0.7, second + 0.7))
+    # Act
+    result = _run(repo, hook)
+    # Assert
+    assert _blocked(result), result.stdout + result.stderr
+    assert "before the last change" in result.stdout + result.stderr
+
+
 def test_fake_data_is_blocked_even_with_evidence(repo):
     # Arrange
     _write(repo, "src/Items.tsx", "const items = mockItems;\n")

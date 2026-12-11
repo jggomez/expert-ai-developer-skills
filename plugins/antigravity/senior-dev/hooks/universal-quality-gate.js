@@ -71,7 +71,9 @@ function latestChangeSeconds(files) {
       return 0; // deleted file
     }
   });
-  return Math.floor(Math.max(0, ...times) / 1000);
+  // Keep the fraction: rounding down would accept screenshots taken earlier in the same second
+  // as the last edit.
+  return Math.max(0, ...times) / 1000;
 }
 
 function uiRealityCommand() {
