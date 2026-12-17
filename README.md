@@ -148,7 +148,7 @@ These work without installing any plugin.
 
 ### pr-reviewer
 
-[`pr-reviewer`](tools/pr-reviewer/README.md) is a GitHub Action that reviews pull requests for security, performance, scalability, design, best practices and cost. It emits PR Health & Diff-Truth warnings (oversized PRs `>30` files / `>800` lines, sensitive areas omitted from the PR description, UI screenshot hints), native GitHub ```` ```suggestion ```` blocks for high-confidence fixes, generic `prevent_with` checks, and incremental `Since last review` tracking. It only comments and never blocks a merge, and works with Gemini, a Claude Pro or Max plan, or an Anthropic API key. To install it, follow its [quick start](tools/pr-reviewer/README.md#quick-start).
+[`pr-reviewer`](tools/pr-reviewer/README.md) is a GitHub Action that reviews pull requests for security, correctness, performance, scalability, design, best practices and cost. It emits PR Health & Diff-Truth warnings (oversized PRs `>30` files / `>800` lines, sensitive areas omitted from the PR description, `pull_request_target` workflow hazards, UI screenshot hints), single- or multi-line GitHub ```` ```suggestion ```` blocks for high-confidence fixes, resilient inline publishing on `422`, generic `prevent_with` checks, and fail-honest incremental `Since last review` tracking. It only comments and never blocks a merge, works with Gemini, a Claude Pro or Max plan (with automatic JSON recovery when `StructuredOutput` is skipped), or an Anthropic API key. To install it, follow its [quick start](tools/pr-reviewer/README.md#quick-start).
 
 ### agent-meter
 

@@ -3,8 +3,8 @@
 [![CI](https://github.com/jggomez/expert-ai-developer-skills/actions/workflows/pr-reviewer-ci.yml/badge.svg?branch=main)](https://github.com/jggomez/expert-ai-developer-skills/actions/workflows/pr-reviewer-ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](../../LICENSE)
 
-Un revisor de código con IA para tus pull requests. Corre en GitHub Actions, comenta sobre seguridad, rendimiento,
-escalabilidad, diseño, buenas prácticas y coste, y nunca bloquea un merge.
+Un revisor de código con IA para tus pull requests. Corre en GitHub Actions, comenta sobre seguridad, corrección,
+rendimiento, escalabilidad, diseño, buenas prácticas y coste, y nunca bloquea un merge.
 
 [Read in English](README.md)
 
@@ -60,10 +60,11 @@ revisión falla, el comentario de resumen explica por qué.
 
 Estas capturas son de una revisión real de un pull request de prueba, hecha con Gemini.
 
-Cada hallazgo es un comentario en la línea modificada, con su severidad, una explicación y una propuesta de
-corrección. Las correcciones de alta confianza incluyen un bloque nativo ```` ```suggestion ```` de GitHub que
-se puede aplicar en un clic (se omite si no es seguro), y los hallazgos críticos o altos pueden incluir una breve
-pista **Prevent with** para evitar antes ese mismo tipo de error:
+Cada hallazgo es un comentario en la línea modificada (o rango contiguo de 2–5 líneas), con su severidad, una
+explicación y una propuesta de corrección. Las correcciones de alta confianza incluyen un bloque nativo
+```` ```suggestion ```` de GitHub aplicable en un clic (se omite si no es seguro), los hallazgos críticos o altos
+incluyen una pista **Prevent with**, y si GitHub rechaza un comentario con `422`, los demás válidos igual se
+publican en línea:
 
 ![Comentario en línea que señala una inyección SQL y propone una consulta parametrizada](docs/images/inline-comment-sql-injection.png)
 
@@ -82,15 +83,17 @@ muestran qué parte llama a cuál, y el color marca el hallazgo más grave de es
 Usa `language: es` para escribir el resumen en español, o `summary: false` para omitirlo.
 
 Cuando un pull request es muy grande, toca áreas sensibles (auth, seguridad, facturación, migraciones o CI/infra)
-no mencionadas en el título o la descripción, o modifica archivos de interfaz sin evidencia visual en la
-descripción, el resumen añade una sección no bloqueante **PR health**. En las reejecuciones con `/review`, el
-resumen también muestra el progreso desde la revisión anterior (hallazgos resueltos, aún abiertos y nuevos).
+no mencionadas en el título o la descripción, añade `pull_request_target` en un workflow, o modifica archivos de
+interfaz sin evidencia visual en la descripción, el resumen añade una sección no bloqueante **PR health**. En las
+reejecuciones con `/review`, el resumen también muestra el progreso desde la revisión anterior (hallazgos
+resueltos, aún abiertos y nuevos; omitido en corridas parciales).
 
 ## Qué revisa
 
 | Eje | Ejemplos |
 | --- | --- |
 | Seguridad | Riesgos del OWASP Top 10: control de acceso roto, inyección, XSS, SSRF, autenticación débil, secretos expuestos |
+| Corrección | Bugs lógicos demostrables: off-by-one, condiciones invertidas, nulos sin manejar, transiciones de estado rotas |
 | Rendimiento | Consultas N+1, I/O en bucles, complejidad evitable, código async bloqueante |
 | Escalabilidad | Memoria sin límite, falta de paginación o timeouts, estado en un solo proceso, condiciones de carrera |
 | Diseño | Problemas SOLID y code smells con daño concreto, lógica duplicada, abstracciones innecesarias |
@@ -114,7 +117,7 @@ de que el pull request tenga mucha visibilidad.
 | El agente corre en | Tu runner de GitHub | Tu runner de GitHub | Tu runner de GitHub | Sandbox de Anthropic sin red |
 | El agente puede leer | Todo el repositorio (copia limpia) | Todo el repositorio (copia limpia) | Todo el repositorio (copia limpia) | El diff y los archivos cambiados |
 | Modelo por defecto | `gemini-3.6-flash` | El de Claude Code | El de Claude Code | `claude-opus-5-5` |
-| Tope de gasto | Tokens (`max-tokens`) | 20 turnos y tu plan | 20 turnos. Fija un tope en la Console | Dólares (`budget-usd`) |
+| Tope de gasto | Tokens (`max-tokens`) | 20–35 turnos (escala con el diff) + recuperación JSON | 20–35 turnos. Fija un tope en la Console | Dólares (`budget-usd`) |
 | Coste en el resumen | Estimado | No se muestra | No se muestra | Lo informa la API |
 | Paso adicional | Ninguno | `claude setup-token` | Ninguno | `pr-reviewer setup-claude`, una vez |
 
@@ -195,6 +198,7 @@ El autor de un pull request controla el texto que lee el agente, así que ese te
 - Con Managed Agents no se monta ningún repositorio, porque uno montado carga su `.claude/skills` sin revisión.
 - El paso de revisión solo tiene la clave de IA y el de publicación solo tiene el token de GitHub. La excepción es
   `claude-code`: la Action oficial necesita un token de GitHub en su paso, y el agente ahí solo recibe herramientas de lectura.
+- El diff, el título/descripción del PR y la lista de archivos eliminados se envuelven en delimitadores impredecibles como datos no confiables.
 - Los hallazgos se validan contra el diff, y se eliminan secretos, menciones, imágenes y HTML antes de publicar.
 - Un `rubric-file` propio se lee del commit base, así que un pull request no puede reescribir su propia revisión.
 - Fija esta Action a un SHA de commit, como hace el inicio rápido.

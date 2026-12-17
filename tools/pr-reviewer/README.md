@@ -3,8 +3,8 @@
 [![CI](https://github.com/jggomez/expert-ai-developer-skills/actions/workflows/pr-reviewer-ci.yml/badge.svg?branch=main)](https://github.com/jggomez/expert-ai-developer-skills/actions/workflows/pr-reviewer-ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](../../LICENSE)
 
-An AI code reviewer for your pull requests. It runs on GitHub Actions, comments on security, performance,
-scalability, design, best practices and cost, and never blocks a merge.
+An AI code reviewer for your pull requests. It runs on GitHub Actions, comments on security, correctness,
+performance, scalability, design, best practices and cost, and never blocks a merge.
 
 [Leer en español](README.es.md)
 
@@ -60,10 +60,10 @@ summary comment says why.
 
 These screenshots come from a real review of a test pull request, run with Gemini.
 
-Each finding is an inline comment on the changed line, with its severity, an explanation and a proposed fix.
-High-confidence fixes include a native GitHub ```` ```suggestion ```` block you can apply in one click (skipped
-if unsafe), and critical or high-severity findings can include a short **Prevent with** hint for catching the
-same class of issue earlier:
+Each finding is an inline comment on the changed line (or contiguous 2–5 line range), with its severity, an
+explanation and a proposed fix. High-confidence fixes include a native GitHub ```` ```suggestion ```` block you
+can apply in one click (skipped if unsafe), critical or high-severity findings include a short **Prevent with**
+hint, and if GitHub rejects one inline comment with `422`, the remaining valid comments still post inline:
 
 ![Inline comment reporting a SQL injection, with a parameterized query as the proposed fix](docs/images/inline-comment-sql-injection.png)
 
@@ -82,15 +82,17 @@ show which part calls which, and color marks the most severe finding in that are
 Set `language` to write the summary in another language, or `summary: false` to skip it.
 
 When a pull request is large, touches sensitive areas (auth, security, billing, migrations or CI/infra) not
-mentioned in its title or description, or changes UI files without visual evidence in the description, the
-summary adds a non-blocking **PR health** section. On `/review` reruns, the summary also shows progress since
-the previous pass (resolved, still open and new findings).
+mentioned in its title or description, adds `pull_request_target` in a workflow, or changes UI files without
+visual evidence in the description, the summary adds a non-blocking **PR health** section. On `/review` reruns,
+the summary also shows progress since the previous pass (resolved, still open and new findings; omitted on
+partial runs).
 
 ## What it reviews
 
 | Axis | Examples |
 | --- | --- |
 | Security | OWASP Top 10 risks: broken access control, injection, XSS, SSRF, weak auth, exposed secrets |
+| Correctness | Demonstrable logic bugs: off-by-one, inverted conditions, unhandled nulls, broken state transitions |
 | Performance | N+1 queries, I/O in loops, avoidable complexity, blocking async code |
 | Scalability | Unbounded memory, missing pagination or timeouts, single-process state, race conditions |
 | Design | SOLID problems and code smells with concrete harm, duplicated logic, unnecessary abstractions |
@@ -113,7 +115,7 @@ repository its comments are public too, so handle a serious finding before the p
 | Agent runs in | Your GitHub runner | Your GitHub runner | Your GitHub runner | Anthropic sandbox with no network |
 | Agent can read | Whole repository (clean copy) | Whole repository (clean copy) | Whole repository (clean copy) | The diff and the changed files |
 | Default model | `gemini-3.6-flash` | Claude Code default | Claude Code default | `claude-opus-5-5` |
-| Spend limit | Tokens (`max-tokens`) | 20 turns and your plan | 20 turns. Set a limit in the Console | Dollars (`budget-usd`) |
+| Spend limit | Tokens (`max-tokens`) | 20–35 turns (scales with diff) + JSON recovery | 20–35 turns. Set a limit in the Console | Dollars (`budget-usd`) |
 | Cost in the summary | Estimated | Not shown | Not shown | Reported by the API |
 | Extra setup | None | `claude setup-token` | None | `pr-reviewer setup-claude`, once |
 
@@ -193,6 +195,7 @@ The author of a pull request controls the text the agent reads, so that text is 
 - With Managed Agents, no repository is mounted, because a mounted repository loads its `.claude/skills` unreviewed.
 - The review step holds only the AI key and the publish step holds only the GitHub token. The exception is
   `claude-code`: the official Action needs a GitHub token in its step, and the agent there only gets read tools.
+- The diff, PR title/description and deleted-file list are wrapped in unpredictable delimiters as untrusted data.
 - Findings are validated against the diff, and secrets, mentions, images and HTML are removed before posting.
 - A custom `rubric-file` is read from the base commit, so a pull request cannot rewrite its own review.
 - Pin this Action to a commit SHA, as the quick start does.
