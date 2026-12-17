@@ -84,7 +84,7 @@ runs:
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.github-token }}
-      run: uv run --frozen --project "$GITHUB_ACTION_PATH" pr-reviewer context
+      run: uv run --frozen --project "$GITHUB_ACTION_PATH" pr-reviewer context --meta-output "$RUNNER_TEMP/pr-reviewer-meta.json"
 
     - name: Check out the base commit for Claude Code
       continue-on-error: true
@@ -121,6 +121,7 @@ runs:
         uv run --frozen --project "$GITHUB_ACTION_PATH" pr-reviewer diff \
           --repo "$GITHUB_WORKSPACE/.pr-reviewer/pr" \
           --base "$BASE_SHA" --head "$HEAD_SHA" \
+          --meta "$RUNNER_TEMP/pr-reviewer-meta.json" \
           --output "$RUNNER_TEMP/pr-reviewer-diff.json"
 
     - name: Prepare the Claude Code review
@@ -147,10 +148,35 @@ runs:
       continue-on-error: true
       id: claude_code
       if: steps.context.outputs.should_run == 'true' && steps.prepare.outputs.ready == 'true'
-      uses: anthropics/claude-code-action@c0949c50a78c1ec8ce2647db36629b870e715d0c # v1.0.268
+      uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
       with:
         prompt: ${{ steps.prepare.outputs.prompt }}
         claude_args: ${{ steps.prepare.outputs.claude_args }}
+        claude_code_oauth_token: ${{ inputs.claude-code-oauth-token || env.CLAUDE_CODE_OAUTH_TOKEN }}
+        anthropic_api_key: ${{ !(inputs.claude-code-oauth-token || env.CLAUDE_CODE_OAUTH_TOKEN) && inputs.api-key || '' }}
+        github_token: ${{ inputs.github-token }}
+
+    - name: Check if Claude Code needs JSON recovery
+      continue-on-error: true
+      id: recover_check
+      if: steps.context.outputs.should_run == 'true' && steps.prepare.outputs.ready == 'true' && steps.claude_code.outputs.structured_output == ''
+      shell: bash
+      env:
+        PR_REVIEW_MODEL: ${{ inputs.model || env.PR_REVIEW_MODEL }}
+        PR_REVIEW_LANGUAGE: ${{ inputs.language || env.PR_REVIEW_LANGUAGE }}
+        PR_REVIEW_SUMMARY: ${{ inputs.summary || env.PR_REVIEW_SUMMARY }}
+        PR_REVIEW_EXECUTION_FILE: ${{ steps.claude_code.outputs.execution_file }}
+      run: |
+        uv run --frozen --project "$GITHUB_ACTION_PATH" pr-reviewer prepare-claude-code-recovery
+
+    - name: Recover structured JSON from Claude Code
+      continue-on-error: true
+      id: claude_code_recover
+      if: steps.context.outputs.should_run == 'true' && steps.recover_check.outputs.needs_recovery == 'true'
+      uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+      with:
+        prompt: ${{ steps.recover_check.outputs.prompt }}
+        claude_args: ${{ steps.recover_check.outputs.claude_args }}
         claude_code_oauth_token: ${{ inputs.claude-code-oauth-token || env.CLAUDE_CODE_OAUTH_TOKEN }}
         anthropic_api_key: ${{ !(inputs.claude-code-oauth-token || env.CLAUDE_CODE_OAUTH_TOKEN) && inputs.api-key || '' }}
         github_token: ${{ inputs.github-token }}
@@ -163,6 +189,8 @@ runs:
       env:
         PR_REVIEW_MODEL: ${{ inputs.model || env.PR_REVIEW_MODEL }}
         PR_REVIEW_STRUCTURED_OUTPUT: ${{ steps.claude_code.outputs.structured_output }}
+        PR_REVIEW_EXECUTION_FILE: ${{ steps.claude_code_recover.outputs.execution_file || steps.claude_code.outputs.execution_file }}
+        PR_REVIEW_RECOVERY_OUTCOME: ${{ steps.claude_code_recover.outcome }}
         OUTCOME: ${{ steps.claude_code.outcome }}
       run: |
         uv run --frozen --project "$GITHUB_ACTION_PATH" pr-reviewer collect-claude-code \

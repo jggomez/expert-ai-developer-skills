@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Severity = Literal["critical", "high", "medium", "low"]
-Category = Literal["security", "performance", "scalability", "design", "best_practice", "cost"]
+Category = Literal["security", "correctness", "performance", "scalability", "design", "best_practice", "cost"]
 Confidence = Literal["high", "medium", "low"]
 OmitReason = Literal["excluded", "deleted", "binary", "size-limit"]
 
@@ -19,6 +19,11 @@ class Finding(BaseModel):
 
     file: str = Field(description="Path relative to the repository root, exactly as shown in the diff.")
     line: int = Field(ge=1, description="Line number in the new version of the file.")
+    end_line: int | None = Field(
+        default=None,
+        ge=1,
+        description="Last line number replaced by `suggested_code` when the fix spans 2 to 5 contiguous lines; null for a single-line fix.",
+    )
     severity: Severity
     category: Category
     confidence: Confidence
@@ -108,6 +113,7 @@ class DiffBundle(BaseModel):
     head: str
     files: list[FileDiff] = Field(default_factory=list)
     omitted: list[OmittedFile] = Field(default_factory=list)
+    pr_meta: PullRequestMeta | None = None
 
 
 class ReviewReport(BaseModel):

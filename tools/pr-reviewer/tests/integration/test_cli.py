@@ -318,3 +318,113 @@ def test_collect_reports_a_run_that_produced_nothing(tmp_path: Path):
 
     # Assert
     assert ReviewReport.model_validate_json(report.read_text(encoding="utf-8")).status == "failed"
+
+
+def test_prepare_claude_code_recovery_triggers_resume_for_plain_text_review_and_collect_reads_recovery_json(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # Arrange: primary run finished with subtype=success and prose instead of StructuredOutput.
+    repo, base, head = make_repo(tmp_path)
+    bundle, report, output_file = tmp_path / "bundle.json", tmp_path / "report.json", tmp_path / "out"
+    assert cli.main(["diff", "--repo", str(repo), "--base", base, "--head", head, "--output", str(bundle)]) == 0
+    primary_exec = tmp_path / "primary-exec.json"
+    primary_exec.write_text(
+        json.dumps([
+            {"type": "system", "subtype": "init", "session_id": "session-fable-56"},
+            {"type": "result", "subtype": "success", "is_error": False, "result": "## Review\n- SQL injection on L4"},
+        ]),
+        encoding="utf-8",
+    )
+    recovery_exec = tmp_path / "recovery-exec.json"
+    recovery_exec.write_text(
+        json.dumps([
+            {"type": "system", "subtype": "init", "session_id": "session-fable-56"},
+            {
+                "type": "result",
+                "subtype": "success",
+                "is_error": False,
+                "result": '```json\n{"findings": [], "summary": {"overview": "Looks good.", "changes": [], "links": []}}\n```',
+            },
+        ]),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output_file))
+    monkeypatch.setenv("PR_REVIEW_EXECUTION_FILE", str(primary_exec))
+
+    # Act
+    assert cli.main(["prepare-claude-code-recovery", "--model", "claude-fable-5-1"]) == 0
+    monkeypatch.setenv("PR_REVIEW_STRUCTURED_OUTPUT", "")
+    monkeypatch.setenv("PR_REVIEW_EXECUTION_FILE", str(recovery_exec))
+    monkeypatch.setenv("PR_REVIEW_RECOVERY_OUTCOME", "success")
+    assert cli.main(["collect-claude-code", "--bundle", str(bundle), "--outcome", "failure", "--output", str(report)]) == 0
+
+    # Assert
+    written = output_file.read_text(encoding="utf-8")
+    assert "needs_recovery<<" in written
+    assert "\ntrue\n" in written
+    assert "--resume session-fable-56" in written
+    parsed = ReviewReport.model_validate_json(report.read_text(encoding="utf-8"))
+    assert parsed.status == "ok"
+    assert parsed.summary is not None
+    assert parsed.summary.overview == "Looks good."
+
+
+def test_prepare_claude_code_recovery_skips_when_execution_file_already_has_valid_json(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # Arrange
+    output_file = tmp_path / "out"
+    exec_file = tmp_path / "exec.json"
+    exec_file.write_text(
+        json.dumps([
+            {"type": "system", "subtype": "init", "session_id": "session-already-json"},
+            {"type": "result", "subtype": "success", "is_error": False, "result": '{"findings": []}'},
+        ]),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output_file))
+
+    # Act
+    assert cli.main(["prepare-claude-code-recovery", "--execution-file", str(exec_file)]) == 0
+
+    # Assert
+    written = output_file.read_text(encoding="utf-8")
+    assert "\nfalse\n" in written
+    assert "--resume" not in written
+
+
+def test_context_writes_pr_meta_and_diff_attaches_it_to_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    # Arrange
+    repo, base, head = make_repo(tmp_path)
+    event = {
+        "action": "opened",
+        "pull_request": {
+            "number": 7,
+            "draft": False,
+            "title": "Harden query handling",
+            "body": "Uses bound parameters everywhere.",
+            "base": {"sha": base, "repo": {"full_name": "o/r"}},
+            "head": {"sha": head, "repo": {"full_name": "o/r"}},
+        },
+    }
+    event_path = tmp_path / "event.json"
+    output_path = tmp_path / "out.txt"
+    meta_path = tmp_path / "meta.json"
+    bundle_path = tmp_path / "bundle.json"
+    event_path.write_text(json.dumps(event), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_path))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output_path))
+
+    # Act
+    assert cli.main(["context", "--meta-output", str(meta_path)]) == 0
+    assert cli.main([
+        "diff", "--repo", str(repo), "--base", base, "--head", head,
+        "--meta", str(meta_path), "--output", str(bundle_path),
+    ]) == 0
+
+    # Assert
+    parsed = DiffBundle.model_validate_json(bundle_path.read_text(encoding="utf-8"))
+    assert parsed.pr_meta is not None
+    assert parsed.pr_meta.title == "Harden query handling"
+    assert parsed.pr_meta.body == "Uses bound parameters everywhere."

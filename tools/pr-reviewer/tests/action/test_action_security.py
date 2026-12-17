@@ -119,10 +119,25 @@ def test_workflows_use_minimal_permissions_and_never_pull_request_target(path: P
 
 def test_the_subscription_token_reaches_only_the_official_action():
     # Act
-    holders = [s.get("id") for s in STEPS if "oauth-token" in str(s.get("env", {})) or "oauth-token" in str(s.get("with", {}))]
+    holders = [s for s in STEPS if "oauth-token" in str(s.get("env", {})) or "oauth-token" in str(s.get("with", {}))]
 
     # Assert
-    assert holders == ["claude_code"]
+    assert [s.get("id") for s in holders] == ["claude_code", "claude_code_recover"]
+    assert all(s.get("uses", "").startswith("anthropics/claude-code-action@") for s in holders)
+
+
+def test_claude_code_recovery_only_runs_when_structured_output_is_missing():
+    # Act
+    order = [s.get("id") for s in STEPS]
+    recover_check = step("recover_check")
+    recover = step("claude_code_recover")
+    collect = step("collect")
+
+    # Assert
+    assert order.index("claude_code") < order.index("recover_check") < order.index("claude_code_recover") < order.index("collect")
+    assert "steps.claude_code.outputs.structured_output == ''" in recover_check["if"]
+    assert "steps.recover_check.outputs.needs_recovery == 'true'" in recover["if"]
+    assert "execution_file" in collect["env"]["PR_REVIEW_EXECUTION_FILE"]
 
 
 def test_claude_code_runs_after_the_raw_checkout_is_replaced_by_a_clean_copy():

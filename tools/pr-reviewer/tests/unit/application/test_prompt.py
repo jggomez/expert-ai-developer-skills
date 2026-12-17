@@ -13,7 +13,13 @@ from pr_reviewer.application.prompt import (
     summary_language,
     system_instructions,
 )
-from pr_reviewer.domain.models import Category, DiffBundle, FileDiff
+from pr_reviewer.domain.models import (
+    Category,
+    DiffBundle,
+    FileDiff,
+    OmittedFile,
+    PullRequestMeta,
+)
 
 
 def test_prompt_marks_the_diff_as_untrusted_with_an_unguessable_delimiter():
@@ -177,3 +183,29 @@ def test_system_instructions_include_suggested_code_and_prevent_with_guidance():
     assert "`suggested_code`" in text
     assert "`prevent_with`" in text
     assert "no triple backticks" in text.lower()
+    assert "correctness" in text
+
+
+def test_build_prompt_wraps_pr_context_and_deleted_files_as_untrusted_data():
+    # Arrange
+    bundle = DiffBundle(
+        base="a" * 40,
+        head="b" * 40,
+        files=[FileDiff(path="a.py", patch="+x = 1\n")],
+        omitted=[
+            OmittedFile(path="old_guard.py", reason="deleted"),
+            OmittedFile(path="uv.lock", reason="excluded"),
+        ],
+        pr_meta=PullRequestMeta(title="Fix pagination", body="Keeps cursor stable across retries."),
+    )
+
+    # Act
+    prompt = build_prompt(bundle)
+
+    # Assert
+    assert "<untrusted_pr_context_" in prompt
+    assert "Fix pagination" in prompt
+    assert "Keeps cursor stable across retries." in prompt
+    assert "<untrusted_deleted_files_" in prompt
+    assert "old_guard.py" in prompt
+    assert "uv.lock" not in prompt

@@ -29,10 +29,12 @@ class FakeGitHub:
         self.review_comments: list[dict] = []
         self.reviews: list[dict] = []
         self.fail_review = fail_review
+        self.fail_lines: set[int] = set()
         self.pr_title = pr_title
         self.pr_body = pr_body
         self.fail_pr = fail_pr
         self.posted_summaries = 0
+        self.review_comment_fetches = 0
         self.locked_comments: set[int] = set()
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -58,11 +60,15 @@ class FakeGitHub:
             return httpx.Response(200, json=target)
         if path == "/repos/o/r/pulls/7/comments" and method == "GET":
             page = int(request.url.params.get("page", 1))
+            if page == 1:
+                self.review_comment_fetches += 1
             return httpx.Response(200, json=self.review_comments if page == 1 else [])
         if path == "/repos/o/r/pulls/7/reviews" and method == "POST":
             if self.fail_review:
                 return httpx.Response(self.fail_review, json={"message": "Validation Failed"})
             payload = json.loads(request.content)
+            if any(c.get("line") in self.fail_lines for c in payload["comments"]):
+                return httpx.Response(422, json={"message": "Line could not be resolved"})
             self.reviews.append(payload)
             self.review_comments.extend({**c, "user": {"type": "Bot"}} for c in payload["comments"])
             return httpx.Response(200, json={"id": 1})
@@ -336,3 +342,55 @@ def test_publish_renders_pr_health_suggestions_and_incremental_progress():
     assert "visual evidence" in summary
     assert "**Since last review**: ✅ 1 resolved · ⚠️ 0 still open · 🆕 0 new" in summary
     assert "✅ No problems found in the reviewed code." in summary
+
+
+def test_batch_422_falls_back_to_individual_comments_and_fetches_pr_comments_once():
+    # Arrange
+    fake = FakeGitHub()
+    fake.fail_lines.add(12)
+    items = [
+        finding(line=10, title="Good finding"),
+        finding(line=12, category="correctness", title="Bad line finding"),
+    ]
+
+    # Act
+    result = run(fake, report(items))
+
+    # Assert
+    assert result.inline_posted == 1
+    assert fake.review_comment_fetches == 1
+    assert len(fake.reviews) == 1
+    assert fake.reviews[0]["comments"][0]["line"] == 10
+    summary = fake.issue_comments[0]["body"]
+    assert "1 new inline comment(s) posted; remaining finding(s) could not be attached inline" in summary
+
+
+def test_multiline_finding_posts_start_line_and_renders_line_range_in_summary():
+    # Arrange
+    from pr_reviewer.domain.models import FileDiff
+
+    fake = FakeGitHub()
+    diff = DiffBundle(
+        base="a" * 40,
+        head=HEAD,
+        files=[FileDiff(path="app.py", patch="+a\n+b\n+c\n", commentable_lines=[10, 11, 12])],
+    )
+    item = finding(
+        line=10,
+        end_line=12,
+        category="correctness",
+        title="Broken guard",
+        suggested_code="if not items:\n    return []\nreturn items",
+    )
+
+    # Act
+    result = run(fake, report([item]), diff)
+
+    # Assert
+    assert result.inline_posted == 1
+    comment = fake.reviews[0]["comments"][0]
+    assert comment["start_line"] == 10
+    assert comment["start_side"] == "RIGHT"
+    assert comment["line"] == 12
+    assert comment["side"] == "RIGHT"
+    assert "`app.py:10-12`" in fake.issue_comments[0]["body"]

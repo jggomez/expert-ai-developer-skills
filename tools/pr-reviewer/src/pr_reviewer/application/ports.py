@@ -88,8 +88,8 @@ class PullRequestGateway(Protocol):
         """Title and description of the pull request, or None when unavailable."""
         ...
 
-    def post_inline_review(self, commit: str, findings: list[Finding]) -> bool:
-        """Publish inline comments. Returns False when the platform rejects them."""
+    def post_inline_review(self, commit: str, findings: list[Finding]) -> int:
+        """Publish inline comments. Returns how many findings were accepted inline."""
         ...
 
     def upsert_summary(self, outcome: ReviewOutcome) -> None:
