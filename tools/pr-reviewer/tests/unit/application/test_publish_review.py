@@ -13,10 +13,12 @@ class FakeGateway:
         self,
         posted: set[str] | None = None,
         accept_inline: bool = True,
+        accepted_count: int | None = None,
         meta: PullRequestMeta | None = None,
     ):
         self.posted = posted or set()
         self.accept_inline = accept_inline
+        self.accepted_count = accepted_count
         self.meta = meta
         self.inline_calls: list[tuple[str, list[Finding]]] = []
         self.summaries: list[ReviewOutcome] = []
@@ -32,9 +34,11 @@ class FakeGateway:
     def pull_request_meta(self) -> PullRequestMeta | None:
         return self.meta
 
-    def post_inline_review(self, commit: str, findings: list[Finding]) -> bool:
+    def post_inline_review(self, commit: str, findings: list[Finding]) -> int:
         self.inline_calls.append((commit, findings))
-        return self.accept_inline
+        if self.accepted_count is not None:
+            return self.accepted_count
+        return len(findings) if self.accept_inline else 0
 
     def upsert_summary(self, outcome: ReviewOutcome) -> None:
         self.summaries.append(outcome)
@@ -147,3 +151,29 @@ def test_outcome_incremental_is_none_on_first_run_and_counts_new_even_when_inlin
     assert first_gateway.summaries[0].incremental is None
     assert repeat_rejected.summaries[0].inline_rejected is True
     assert repeat_rejected.summaries[0].incremental == IncrementalStatus(resolved=1, still_open=0, new=1)
+
+
+def test_partial_inline_acceptance_marks_inline_rejected_while_keeping_posted_count():
+    # Arrange
+    gateway = FakeGateway(accepted_count=1)
+    items = [finding(line=10, title="First"), finding(line=12, category="correctness", title="Second")]
+
+    # Act
+    result = publish_review(gateway, report(items), bundle(), PublishOptions())
+
+    # Assert
+    assert result.inline_posted == 1
+    assert gateway.summaries[0].inline_posted == 1
+    assert gateway.summaries[0].inline_rejected is True
+
+
+def test_partial_report_suppresses_incremental_resolved_count():
+    # Arrange
+    gateway = FakeGateway(posted={"old-fp"})
+    partial = report().model_copy(update={"status": "partial", "unreviewed": ["other.py"]})
+
+    # Act
+    publish_review(gateway, partial, bundle(), PublishOptions())
+
+    # Assert
+    assert gateway.summaries[0].incremental is None

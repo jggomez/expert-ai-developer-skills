@@ -25,6 +25,8 @@ class ReviewContext:
     pr_number: int = 0
     base_sha: str = ""
     head_sha: str = ""
+    pr_title: str = ""
+    pr_body: str = ""
 
 
 def _skip(reason: str) -> ReviewContext:
@@ -44,6 +46,8 @@ def _from_pull_request(pr: Event) -> ReviewContext:
         pr_number=pr["number"],
         base_sha=pr["base"]["sha"],
         head_sha=pr["head"]["sha"],
+        pr_title=str(pr.get("title") or ""),
+        pr_body=str(pr.get("body") or ""),
     )
 
 

@@ -111,6 +111,20 @@ def _has_visual_evidence(body: str) -> bool:
     return any(marker in lowered for marker in _VISUAL_EVIDENCE_MARKERS)
 
 
+def _adds_pull_request_target(bundle: DiffBundle) -> list[str]:
+    flagged: list[str] = []
+    for file in bundle.files:
+        normalized = file.path.lower().replace("\\", "/")
+        if not normalized.startswith(".github/workflows/"):
+            continue
+        if any(
+            line.startswith("+") and not line.startswith("+++") and "pull_request_target" in line
+            for line in file.patch.splitlines()
+        ):
+            flagged.append(file.path)
+    return flagged
+
+
 def assess_pr_health(
     bundle: DiffBundle,
     meta: PullRequestMeta | None = None,
@@ -149,6 +163,13 @@ def assess_pr_health(
             "consider attaching a screenshot or brief verification note."
         )
 
+    risky_workflows = _adds_pull_request_target(bundle)
+    if risky_workflows:
+        warnings.append(
+            f"Workflow adds `pull_request_target` ({', '.join(risky_workflows)}); "
+            "verify fork code cannot reach secrets or write tokens."
+        )
+
     return PrHealthReport(
         total_files=total_files,
         added_lines=added_lines,
@@ -161,9 +182,11 @@ def compute_incremental_status(
     previous_fingerprints: set[str],
     already_posted: int,
     newly_posted: int,
+    *,
+    is_partial: bool = False,
 ) -> IncrementalStatus | None:
     """Return resolved/open/new counts when this pull request was reviewed before."""
-    if not previous_fingerprints:
+    if not previous_fingerprints or is_partial:
         return None
     return IncrementalStatus(
         resolved=max(0, len(previous_fingerprints) - already_posted),

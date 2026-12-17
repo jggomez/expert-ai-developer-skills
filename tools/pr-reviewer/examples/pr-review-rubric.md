@@ -4,12 +4,14 @@ Copy to `.github/pr-review-rubric.md`, edit it, merge it to your default branch,
 `rubric-file: .github/pr-review-rubric.md`. This file replaces the default criteria. To add a few rules
 instead, use the `instructions` input.
 
-Findings must use one of these categories: **security**, **performance**, **scalability**, **design**,
+Findings must use one of these categories: **security**, **correctness**, **performance**, **scalability**, **design**,
 **best_practice** or **cost**. Remove the ones you do not want.
 
 ## What to look for
 
 **security**: authorization on every endpoint, and queries built only with bound parameters.
+
+**correctness**: off-by-one errors, inverted conditions, unhandled nulls and behavioral regressions.
 
 **performance**: N+1 queries and work inside request handlers that belongs in a job.
 

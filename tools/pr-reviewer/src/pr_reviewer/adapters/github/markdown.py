@@ -146,7 +146,8 @@ def _findings_table(findings: list[Finding]) -> list[str]:
     rows = ["| Severity | Location | Problem |", "| --- | --- | --- |"]
     for finding in findings:
         title = _one_line(finding.title).replace("|", "\\|")
-        rows.append(f"| {_BADGE[finding.severity]} {finding.severity} | {_path(f'{finding.file}:{finding.line}')} | {title} |")
+        span = f"{finding.line}-{finding.end_line}" if finding.end_line and finding.end_line > finding.line else str(finding.line)
+        rows.append(f"| {_BADGE[finding.severity]} {finding.severity} | {_path(f'{finding.file}:{span}')} | {title} |")
     return rows
 
 
@@ -269,7 +270,11 @@ def format_summary(outcome: ReviewOutcome) -> str:
     else:
         lines += _findings_table(selection.kept)
         lines.append("")
-        if outcome.inline_rejected:
+        if outcome.inline_rejected and outcome.inline_posted:
+            lines.append(
+                f"{outcome.inline_posted} new inline comment(s) posted; remaining finding(s) could not be attached inline and are listed above."
+            )
+        elif outcome.inline_rejected:
             lines.append("GitHub rejected the inline comments, so the findings are listed only here.")
         elif outcome.inline_posted:
             lines.append(f"{outcome.inline_posted} new inline comment(s) posted.")

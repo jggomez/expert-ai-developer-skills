@@ -18,6 +18,10 @@ from pr_reviewer.adapters.filesystem.clean_workspace import build_clean_workspac
 from pr_reviewer.adapters.git.diff_reader import GitDiffReader
 from pr_reviewer.adapters.providers.claude_code import (
     build_input,
+    build_recovery_input,
+    can_recover,
+    extract_result,
+    parse_execution_file,
     report_from_output,
     write_diff,
 )
@@ -28,7 +32,12 @@ from pr_reviewer.application.publish_review import publish_review
 from pr_reviewer.application.run_review import ReviewSettings, merge_reports, run_review
 from pr_reviewer.domain.file_selection import DEFAULT_MAX_CHARS
 from pr_reviewer.domain.findings import DEFAULT_MAX_FINDINGS, PublishOptions
-from pr_reviewer.domain.models import DiffBundle, ReviewReport, Severity
+from pr_reviewer.domain.models import (
+    DiffBundle,
+    PullRequestMeta,
+    ReviewReport,
+    Severity,
+)
 from pr_reviewer.domain.sharding import DEFAULT_MAX_SHARDS, split_into_shards
 from pr_reviewer.domain.triggers import ReviewContext, resolve_context
 from pr_reviewer.entrypoints.composition import (
@@ -58,7 +67,7 @@ def _write_output(context: ReviewContext) -> None:
             output.write(f"{key}={value}\n")
 
 
-def run_context(_: argparse.Namespace) -> int:
+def run_context(args: argparse.Namespace) -> int:
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
 
     def fetch_pr(repo: str, number: int) -> dict[str, object]:
@@ -67,6 +76,10 @@ def run_context(_: argparse.Namespace) -> int:
     context = resolve_context(os.environ["GITHUB_EVENT_NAME"], event, fetch_pr)
     if not context.should_run:
         print(f"::notice title=pr-reviewer skipped::{context.reason}")
+    elif args.meta_output is not None:
+        meta = PullRequestMeta(title=context.pr_title, body=context.pr_body)
+        args.meta_output.parent.mkdir(parents=True, exist_ok=True)
+        args.meta_output.write_text(meta.model_dump_json(indent=2), encoding="utf-8")
     _write_output(context)
     return 0
 
@@ -80,6 +93,9 @@ def run_diff(args: argparse.Namespace) -> int:
         exclude=patterns,
         max_chars=args.max_chars,
     )
+    if args.meta is not None and args.meta.is_file():
+        meta = PullRequestMeta.model_validate_json(args.meta.read_text(encoding="utf-8"))
+        bundle = bundle.model_copy(update={"pr_meta": meta})
     args.output.write_text(bundle.model_dump_json(indent=2), encoding="utf-8")
     print(f"Reviewing {len(bundle.files)} file(s), omitting {len(bundle.omitted)}")
     return 0
@@ -162,11 +178,39 @@ def run_prepare_claude_code(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_prepare_claude_code_recovery(args: argparse.Namespace) -> int:
+    """Decide whether a Claude Code run without structured_output needs a --resume JSON formatting turn."""
+    raw_path = args.execution_file or os.environ.get("PR_REVIEW_EXECUTION_FILE", "")
+    summary = parse_execution_file(Path(raw_path) if raw_path else None)
+    recovered, _ = extract_result(summary)
+    if recovered is not None or not can_recover(summary):
+        _write_multiline_outputs({"needs_recovery": "false"})
+        return 0
+    prepared = build_recovery_input(
+        summary.session_id,
+        model=args.model,
+        summary_language=summary_language(args.language, args.summary),
+    )
+    _write_multiline_outputs(
+        {"needs_recovery": "true", "prompt": prepared.prompt, "claude_args": prepared.claude_args}
+    )
+    return 0
+
+
 def run_collect_claude_code(args: argparse.Namespace) -> int:
     bundle = DiffBundle.model_validate_json(args.bundle.read_text(encoding="utf-8"))
     if bundle.files:
         raw = os.environ.get("PR_REVIEW_STRUCTURED_OUTPUT", "")
-        report = report_from_output(raw, model=args.model, outcome=args.outcome)
+        raw_path = args.execution_file or os.environ.get("PR_REVIEW_EXECUTION_FILE", "")
+        execution_file = Path(raw_path) if raw_path else None
+        recovery_outcome = args.recovery_outcome or os.environ.get("PR_REVIEW_RECOVERY_OUTCOME", "")
+        report = report_from_output(
+            raw,
+            model=args.model,
+            outcome=args.outcome,
+            execution_file=execution_file,
+            recovery_outcome=recovery_outcome,
+        )
     else:
         report = ReviewReport(status="ok", provider="claude-code")
     args.output.write_text(report.model_dump_json(indent=2), encoding="utf-8")
@@ -202,6 +246,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     context = commands.add_parser("context", help="decide from the GitHub event whether to review")
+    context.add_argument("--meta-output", type=Path, default=None, help="optional path for PR title/body JSON")
     context.set_defaults(func=run_context)
 
     diff = commands.add_parser("diff", help="compute the diff to review")
@@ -209,6 +254,7 @@ def build_parser() -> argparse.ArgumentParser:
     diff.add_argument("--base", required=True)
     diff.add_argument("--head", required=True)
     diff.add_argument("--output", type=Path, required=True)
+    diff.add_argument("--meta", type=Path, default=None, help="optional PR title/body JSON written by context")
     diff.add_argument("--exclude", default=_setting("EXCLUDE"), help="extra patterns, separated by commas or new lines")
     diff.add_argument("--max-chars", type=int, default=_setting("MAX_DIFF_CHARS", DEFAULT_MAX_CHARS))
     diff.set_defaults(func=run_diff)
@@ -246,10 +292,22 @@ def build_parser() -> argparse.ArgumentParser:
     prepare.add_argument("--summary", default=_setting("SUMMARY"))
     prepare.set_defaults(func=run_prepare_claude_code)
 
+    recover = commands.add_parser(
+        "prepare-claude-code-recovery",
+        help="prepare a --resume formatting turn when Claude Code skipped StructuredOutput",
+    )
+    recover.add_argument("--execution-file", default="")
+    recover.add_argument("--model", default=_setting("MODEL"))
+    recover.add_argument("--language", default=_setting("LANGUAGE"))
+    recover.add_argument("--summary", default=_setting("SUMMARY"))
+    recover.set_defaults(func=run_prepare_claude_code_recovery)
+
     collect = commands.add_parser("collect-claude-code", help="turn the Claude Code output into a report")
     collect.add_argument("--bundle", type=Path, required=True)
     collect.add_argument("--output", type=Path, required=True)
     collect.add_argument("--outcome", default="")
+    collect.add_argument("--recovery-outcome", default="")
+    collect.add_argument("--execution-file", default="")
     collect.add_argument("--model", default=_setting("MODEL"))
     collect.set_defaults(func=run_collect_claude_code)
 

@@ -17,6 +17,11 @@ change safely. Silence is a good result: return no findings when nothing matters
 - Insecure configuration: open CORS, debug modes, disabled TLS checks, excessive permissions.
 - LLM features where untrusted text can reach tools, secrets or privileged actions.
 
+**correctness**: the changed code produces the wrong result, crashes, or breaks an invariant.
+- Wrong boolean or boundary logic, off-by-one errors, and inverted conditions.
+- Unhandled `None`/null, empty collections, or missing keys on inputs that reach this path.
+- Broken state transitions, lost updates, or behavioral regressions introduced by the change.
+
 **performance**: the code does more work than the task needs.
 - Avoidable complexity, such as nested loops over data that a set or map would resolve.
 - N+1 queries, and network or disk I/O inside loops.
@@ -78,7 +83,8 @@ change safely. Silence is a good result: return no findings when nothing matters
 - Merge repeated instances of one problem into a single finding on the first occurrence.
 - Each finding must point to a line that exists in the diff.
 - Fill `suggested_code` ONLY when `confidence` is `high` and the fix cleanly replaces the exact target
-  line (at most 5 lines, no triple backticks); otherwise leave it empty.
+  line (or contiguous lines `line`..`end_line`, at most 5 lines total, no triple backticks); set `end_line`
+  only when replacing more than one line, and leave `suggested_code` empty and `end_line` null otherwise.
 - For `critical` or `high` findings, fill `prevent_with` with one short generic check (linter rule,
   type check, static analyzer or test) that prevents this class of bug from recurring; leave it empty
   for `medium` or `low`.

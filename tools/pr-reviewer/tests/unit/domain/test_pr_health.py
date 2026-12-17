@@ -229,3 +229,38 @@ def test_compute_incremental_status_clamps_resolved_at_zero():
 
     # Assert
     assert status == IncrementalStatus(resolved=0, still_open=3, new=1)
+
+
+def test_compute_incremental_status_returns_none_for_partial_reviews():
+    # Act / Assert
+    assert compute_incremental_status({"fp1", "fp2"}, already_posted=0, newly_posted=1, is_partial=True) is None
+
+
+def test_workflow_adding_pull_request_target_emits_security_warning():
+    # Arrange
+    patch = "--- a/.github/workflows/ci.yml\n+++ b/.github/workflows/ci.yml\n@@ -1,2 +1,3 @@\n on:\n+  pull_request_target:\n"
+    bundle = _bundle(files=[FileDiff(path=".github/workflows/ci.yml", patch=patch)])
+
+    # Act
+    report = assess_pr_health(bundle)
+
+    # Assert
+    assert any("pull_request_target" in warning for warning in report.warnings)
+
+
+def test_removing_pull_request_target_or_mentioning_it_in_docs_does_not_warn():
+    # Arrange
+    wf_patch = "--- a/.github/workflows/ci.yml\n+++ b/.github/workflows/ci.yml\n@@ -1,2 +1,1 @@\n-  pull_request_target:\n+  pull_request:\n"
+    doc_patch = "--- a/README.md\n+++ b/README.md\n@@ -1 +1 @@\n+Never use pull_request_target.\n"
+    bundle = _bundle(
+        files=[
+            FileDiff(path=".github/workflows/ci.yml", patch=wf_patch),
+            FileDiff(path="README.md", patch=doc_patch),
+        ]
+    )
+
+    # Act
+    report = assess_pr_health(bundle)
+
+    # Assert
+    assert report.warnings == ()
